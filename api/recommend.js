@@ -59,36 +59,65 @@ export default async function handler(req, res) {
     return;
   }
 
-  const ip = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+  const rawXff = req.headers['x-forwarded-for'];
+  const ip = (typeof rawXff === 'string' ? rawXff.split(',')[0].trim() : '') || req.socket?.remoteAddress || 'unknown';
   if (!checkRateLimit(ip)) {
     res.status(429).json({ error: 'Too Many Requests' });
     return;
   }
 
   try {
-    const body = req.body || {};
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      res.status(400).json({ error: 'Invalid request body' });
+      return;
+    }
+    const body = req.body;
     
+    const MAX_PROMPT_LEN = 5000;
+    const MAX_SYSTEM_PROMPT_LEN = 1000;
+
     let prompt = '';
     let systemPrompt = '';
     let isJson = body.isJson !== false; // default true if not strictly false
 
-    const sanitize = (str, max = 500) => (typeof str === 'string' ? str.slice(0, max) : '');
+    const sanitize = (str, max = 500) => (typeof str === 'string' ? str.trim().slice(0, max) : '');
     
-    if (typeof body.prompt === 'string' && body.prompt.trim()) {
-      prompt = body.prompt;
-      if (typeof body.systemPrompt === 'string') {
-        systemPrompt = body.systemPrompt;
+    if (body.prompt !== undefined) {
+      if (typeof body.prompt !== 'string') {
+        res.status(400).json({ error: 'Invalid prompt parameter type' });
+        return;
+      }
+      if (body.prompt.length > MAX_PROMPT_LEN) {
+        res.status(400).json({ error: `Prompt exceeds maximum allowed length (${MAX_PROMPT_LEN} characters)` });
+        return;
+      }
+      prompt = sanitize(body.prompt, MAX_PROMPT_LEN);
+
+      if (body.systemPrompt !== undefined) {
+        if (typeof body.systemPrompt !== 'string') {
+          res.status(400).json({ error: 'Invalid systemPrompt parameter type' });
+          return;
+        }
+        if (body.systemPrompt.length > MAX_SYSTEM_PROMPT_LEN) {
+          res.status(400).json({ error: `System prompt exceeds maximum allowed length (${MAX_SYSTEM_PROMPT_LEN} characters)` });
+          return;
+        }
+        systemPrompt = sanitize(body.systemPrompt, MAX_SYSTEM_PROMPT_LEN);
       }
       if (typeof body.isJson === 'boolean') {
         isJson = body.isJson;
       }
     } else if (body.type === 'search' || body.mood) {
-        const mood = sanitize(body.mood);
-        const genre = sanitize(body.genre);
-        const minYear = Number(body.minYear) || 1970;
-        const maxYear = Number(body.maxYear) || 2026;
+        const mood = sanitize(body.mood, 200);
+        const genre = sanitize(body.genre, 100);
+        const minYear = Math.max(1888, Math.min(2100, Number(body.minYear) || 1970));
+        const maxYear = Math.max(minYear, Math.min(2100, Number(body.maxYear) || 2026));
         let excludeTitles = Array.isArray(body.excludeTitles) ? body.excludeTitles : [];
-        excludeTitles = excludeTitles.map(t => sanitize(t, 100)).slice(0, 50);
+        excludeTitles = excludeTitles
+          .filter(t => typeof t === 'string')
+          .map(t => sanitize(t, 100))
+          .filter(Boolean)
+          .slice(0, 50);
 
         systemPrompt = "Ти - найкращий кінознавець. Відповідай JSON масивом.";
         prompt = `Знайди 15 фільмів. Настрій: ${mood||''}, Жанр: ${genre||''}, Рік: ${minYear}-${maxYear}. JSON масив з об'єктами: {"title_en": "...", "title_ua": "...", "year": "...", "plot": "..."}`;
@@ -98,7 +127,11 @@ export default async function handler(req, res) {
         const dayMood = sanitize(body.dayMood, 100);
         const tasteHint = sanitize(body.tasteHint, 300);
         let excludeTitles = Array.isArray(body.excludeTitles) ? body.excludeTitles : [];
-        excludeTitles = excludeTitles.map(t => sanitize(t, 100)).slice(0, 50);
+        excludeTitles = excludeTitles
+          .filter(t => typeof t === 'string')
+          .map(t => sanitize(t, 100))
+          .filter(Boolean)
+          .slice(0, 50);
 
         systemPrompt = "Ти - кіно-куратор. Відповідай JSON.";
         prompt = `Підбери 1 ${season} фільм. Настрій: ${dayMood}. ${tasteHint} Поверни JSON: {"title_en": "...", "title_ua": "...", "year": "...", "why": "..."}`;

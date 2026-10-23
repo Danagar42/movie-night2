@@ -19,10 +19,13 @@
         *:focus-visible { outline: 2px solid #E5A93C; outline-offset: 2px; }
 
         header#mainHeader { 
-            --pad: 1.5rem; 
+            --pad: 1.25rem; 
             padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left)); 
         }
-        header#mainHeader.compact { --pad: .75rem; }
+        @media (max-width: 640px) {
+            header#mainHeader { --pad: 0.75rem; }
+        }
+        header#mainHeader.compact { --pad: .5rem; }
         #toastContainer {
             bottom: max(24px, env(safe-area-inset-bottom, 24px));
         }
@@ -278,21 +281,6 @@
     <svg class="pointer-events-none fixed inset-0 opacity-[0.035] z-[9999] w-full h-full"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#grain)"/></svg><div class="bg-glow"></div><div class="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-amber-500/10 z-0 opacity-50 blur-[100px]"></div>
     <div id="hearts-container"></div>
 
-    <!-- API Key Modal -->
-    <div id="apiModal" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle" class="fixed inset-0 z-[150] flex items-center justify-center p-4 hidden" style="display: none !important;">
-        <div class="absolute inset-0 bg-black/80 backdrop-blur-xl"></div>
-        <div class="bg-slate-900 border border-pink-500/30 p-8 rounded-[2.5rem] max-w-md w-full shadow-2xl relative z-10">
-            <h2 id="apiModalTitle" class="text-2xl font-bold gradient-text mb-4 text-center">Налаштування ✨</h2>
-            <p class="text-slate-400 text-sm mb-6 text-center">Щоб магія працювала, будь ласка, додайте свій Gemini API Key. Він зберігатиметься тільки локально у вашому браузері.</p>
-            <input type="password" id="apiInput" class="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-base text-white focus:ring-2 focus:ring-pink-400 outline-none mb-4 placeholder-slate-600" placeholder="Вставте API Key (AIza...)">
-            <div class="text-center mb-4">
-                <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-pink-400 hover:text-pink-300 hover:underline text-xs transition-colors">Отримати безкоштовний ключ 🔑</a>
-            </div>
-            <button id="saveApiKey" class="w-full bg-gradient-to-r from-[#F3C56E] via-[#E5A93C] to-[#BE123C] py-4 rounded-2xl font-bold hover:opacity-90 active:scale-95 transition-all shadow-lg shadow-pink-500/20 text-white">Зберегти та почати</button>
-            <p id="apiErrorMsg" class="text-red-400 text-xs text-center mt-3 hidden"></p>
-        </div>
-    </div>
-
     <!-- Favorites Panel (Right) -->
     <div id="favoritesPanel" class="side-panel fixed top-0 right-0 h-full w-full sm:w-96 border-l border-white/10 z-[110] transform translate-x-full transition-transform duration-500 flex flex-col shadow-2xl">
         <div class="p-6 border-b border-white/10 flex justify-between items-center">
@@ -333,66 +321,62 @@
         </div>
     </div>
 
-    <header id="mainHeader" class="bg-slate-900/40 backdrop-blur-xl border-b border-white/5 p-6 sticky top-0 z-40 transition-all duration-300">
-        <div class="max-w-7xl mx-auto flex justify-between items-center relative">
-            <div class="absolute left-0 flex items-center z-10">
-                
-            </div>
-            
-            <div class="text-center flex-grow pt-12 md:pt-0">
-                <h1 class="text-3xl md:text-5xl font-bold gradient-text mb-1 transition-all duration-300">Вечір кіно в Ані</h1>
-                <p class="text-pink-200/60 text-[10px] md:text-xs uppercase tracking-[0.3em] font-light">Магія кіно, створена спеціально для тебе ❤️</p>
+    <header id="mainHeader" class="bg-slate-900/60 backdrop-blur-xl border-b border-white/5 sticky top-0 z-40 transition-all duration-300">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <div class="text-left flex-shrink min-w-0">
+                <h1 class="text-xl sm:text-2xl md:text-4xl font-bold gradient-text leading-tight truncate">Вечір кіно в Ані</h1>
+                <p class="text-pink-200/60 text-[9px] sm:text-[10px] md:text-xs uppercase tracking-[0.15em] sm:tracking-[0.25em] font-light truncate hidden min-[360px]:block">Магія кіно, створена спеціально для тебе ❤️</p>
             </div>
 
-            <div class="absolute right-0 flex flex-col md:flex-row items-end md:items-center gap-2 md:gap-3 z-10">
-                <button onclick="toggleWatchedPanel()" class="group flex items-center gap-2 bg-indigo-500/10 hover:bg-indigo-500/20 active:scale-95 border border-indigo-500/30 px-3 md:px-4 py-2 rounded-full transition-all" title="Переглянуті фільми">
-                    <span class="text-indigo-400 group-hover:scale-110 transition-transform text-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
-                    <span id="watchedCount" class="text-sm font-bold text-indigo-200">0</span>
+            <div class="flex items-center gap-2 md:gap-3 flex-shrink-0">
+                <button onclick="toggleWatchedPanel()" class="group flex items-center gap-1.5 md:gap-2 bg-indigo-500/10 hover:bg-indigo-500/20 active:scale-95 border border-indigo-500/30 px-3 md:px-4 py-2 rounded-full transition-all" title="Переглянуті фільми">
+                    <span class="text-indigo-400 group-hover:scale-110 transition-transform text-xs md:text-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
+                    <span id="watchedCount" class="text-xs md:text-sm font-bold text-indigo-200">0</span>
                 </button>
-                <button onclick="toggleFavoritesPanel()" class="group flex items-center gap-2 bg-pink-500/10 hover:bg-pink-500/20 active:scale-95 border border-pink-500/30 px-3 md:px-4 py-2 rounded-full transition-all">
-                    <span class="text-pink-400 group-hover:scale-110 transition-transform text-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" class="inline-block"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg></span>
-                    <span id="favCount" class="text-sm font-bold text-pink-200">0</span>
+                <button onclick="toggleFavoritesPanel()" class="group flex items-center gap-1.5 md:gap-2 bg-pink-500/10 hover:bg-pink-500/20 active:scale-95 border border-pink-500/30 px-3 md:px-4 py-2 rounded-full transition-all" title="Збережені фільми">
+                    <span class="text-pink-400 group-hover:scale-110 transition-transform text-xs md:text-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" class="inline-block"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg></span>
+                    <span id="favCount" class="text-xs md:text-sm font-bold text-pink-200">0</span>
                 </button>
             </div>
         </div>
     </header>
 
-    <main class="flex-grow max-w-6xl w-full mx-auto p-4 md:p-8 flex flex-col">
+    <main class="flex-grow max-w-6xl w-full mx-auto p-3 sm:p-6 md:p-8 flex flex-col">
         
         <!-- Сезонний банер -->
-        <div id="seasonalBanner" class="hidden mb-6 animate-in fade-in duration-500">
-            <button id="seasonalBtn" class="w-full bg-gradient-to-r from-indigo-500/10 to-pink-500/10 hover:from-indigo-500/20 hover:to-pink-500/20 border border-white/10 hover:border-pink-500/20 rounded-2xl p-4 md:p-5 text-left active:scale-[0.99] transition-all flex items-center gap-4">
-                <span id="seasonalEmoji" class="text-3xl md:text-4xl"></span>
-                <div>
-                    <div id="seasonalTitle" class="text-sm md:text-base font-bold text-white"></div>
-                    <div id="seasonalSub" class="text-xs text-slate-400"></div>
+        <div id="seasonalBanner" class="hidden mb-4 md:mb-6 animate-in fade-in duration-500">
+            <button id="seasonalBtn" class="w-full bg-gradient-to-r from-indigo-500/10 to-pink-500/10 hover:from-indigo-500/20 hover:to-pink-500/20 border border-white/10 hover:border-pink-500/20 rounded-2xl p-3.5 sm:p-4 md:p-5 text-left active:scale-[0.99] transition-all flex items-center gap-3 sm:gap-4">
+                <span id="seasonalEmoji" class="text-2xl sm:text-3xl md:text-4xl"></span>
+                <div class="min-w-0">
+                    <div id="seasonalTitle" class="text-sm md:text-base font-bold text-white truncate"></div>
+                    <div id="seasonalSub" class="text-xs text-slate-400 truncate"></div>
                 </div>
-                <span class="text-pink-400/50 ml-auto text-xs">Натисни →</span>
+                <span class="text-pink-400/50 ml-auto text-xs flex-shrink-0">Натисни →</span>
             </button>
         </div>
         <!-- Фільм дня -->
-        <div id="movieOfTheDay" class="hidden mb-10 animate-in fade-in duration-700">
-            <div class="bg-gradient-to-r from-pink-500/10 via-indigo-500/10 to-pink-500/10 border border-pink-500/20 rounded-[2rem] p-6 md:p-8 shadow-2xl backdrop-blur-md relative overflow-hidden cursor-pointer group" id="motdCard">
-                <div class="absolute top-4 right-4 md:top-6 md:right-6 text-[10px] uppercase tracking-widest text-pink-400/70 font-bold">✨ Рекомендація дня</div>
-                <div class="flex gap-6 items-center">
-                    <img id="motdPoster" src="" alt="" class="w-20 h-30 md:w-28 md:h-42 rounded-xl object-cover shadow-lg border border-white/10 opacity-0 transition-opacity duration-700 flex-shrink-0" onload="this.classList.remove('opacity-0')">
+        <div id="movieOfTheDay" class="hidden mb-6 md:mb-10 animate-in fade-in duration-700">
+            <div class="bg-gradient-to-r from-pink-500/10 via-indigo-500/10 to-pink-500/10 border border-pink-500/20 rounded-2xl md:rounded-[2rem] p-4 sm:p-6 md:p-8 shadow-2xl backdrop-blur-md relative overflow-hidden cursor-pointer group" id="motdCard">
+                <div class="absolute top-3 right-3 md:top-6 md:right-6 text-[10px] uppercase tracking-widest text-pink-400/70 font-bold">✨ Рекомендація дня</div>
+                <div class="flex gap-4 sm:gap-6 items-center">
+                    <img id="motdPoster" src="" alt="" class="w-16 h-24 sm:w-20 sm:h-30 md:w-28 md:h-42 rounded-xl object-cover shadow-lg border border-white/10 opacity-0 transition-opacity duration-700 flex-shrink-0" onload="this.classList.remove('opacity-0')">
                     <div class="flex-grow min-w-0">
-                        <h3 id="motdTitle" class="text-xl md:text-2xl font-bold text-white mb-2 leading-tight"></h3>
-                        <p id="motdMeta" class="text-xs text-pink-300/70 mb-3"></p>
-                        <p id="motdPlot" class="text-sm text-slate-300/80 line-clamp-2 md:line-clamp-3"></p>
+                        <h3 id="motdTitle" class="text-lg sm:text-xl md:text-2xl font-bold text-white mb-1.5 md:mb-2 leading-tight truncate sm:whitespace-normal"></h3>
+                        <p id="motdMeta" class="text-xs text-pink-300/70 mb-2 md:mb-3"></p>
+                        <p id="motdPlot" class="text-xs sm:text-sm text-slate-300/80 line-clamp-2 md:line-clamp-3"></p>
                     </div>
                 </div>
             </div>
         </div>
-        <section class="bg-slate-900/40 border border-white/10 rounded-[2rem] p-6 md:p-12 shadow-2xl backdrop-blur-md mb-16 relative">
-            <form id="searchForm" class="space-y-10">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
-                    <div class="space-y-4">
+        <section class="bg-slate-900/40 border border-white/10 rounded-2xl md:rounded-[2rem] p-4 sm:p-6 md:p-10 shadow-2xl backdrop-blur-md mb-8 md:mb-16 relative">
+            <form id="searchForm" class="space-y-6 md:space-y-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
+                    <div class="space-y-3 md:space-y-4">
                         <div class="flex justify-between items-center px-1">
-                            <label for="minYear" class="text-sm font-medium text-pink-100/70 uppercase tracking-wider">Епоха кіно</label>
-                            <span id="yearDisplay" class="text-pink-400 font-bold text-sm">1970 — ...</span>
+                            <label for="minYear" class="text-xs sm:text-sm font-medium text-pink-100/70 uppercase tracking-wider">Епоха кіно</label>
+                            <span id="yearDisplay" class="text-pink-400 font-bold text-xs sm:text-sm">1970 — ...</span>
                         </div>
-                        <div class="px-2 pt-4 relative h-6"> 
+                        <div class="px-2 pt-3 md:pt-4 relative h-6"> 
                             <div class="relative w-full h-1 bg-white/10 rounded-full top-2">
                                 <div id="rangeTrack" class="range-track" style="left: 0%; right: 0%;"></div>
                                 <input type="range" id="minYear" min="1970" value="1970" class="range-slider" style="z-index: 3;">
@@ -401,12 +385,12 @@
                         </div>
                     </div>
 
-                    <div class="space-y-3">
+                    <div class="space-y-2 md:space-y-3">
                         <div class="flex justify-between items-end mb-1 px-1">
-                            <label for="genreSelect" class="text-sm font-medium text-pink-100/70 uppercase tracking-wider">Настрій / Жанр</label>
+                            <label for="genreSelect" class="text-xs sm:text-sm font-medium text-pink-100/70 uppercase tracking-wider">Настрій / Жанр</label>
                             <span id="genreMemory" class="text-[10px] text-pink-400/80 italic hidden"></span>
                         </div>
-                        <select id="genreSelect" class="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-base text-white focus:ring-2 focus:ring-pink-400 outline-none cursor-pointer transition-all hover:bg-white/10">
+                        <select id="genreSelect" class="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3 md:px-5 md:py-4 text-sm md:text-base text-white focus:ring-2 focus:ring-pink-400 outline-none cursor-pointer transition-all hover:bg-white/10">
                             <option value="" class="bg-slate-900">Будь-який настрій</option>
                             <option value="Комедія" class="bg-slate-900">Комедія 🍿</option>
                             <option value="Драма" class="bg-slate-900">Драма 🎭</option>
@@ -423,30 +407,30 @@
 
                 
                 <!-- Швидкі настрої -->
-                <div class="flex flex-wrap gap-2 -mt-4 mb-2">
-                    <button type="button" onclick="searchByTaste()" id="tasteChip" class="text-xs min-h-[44px] bg-gradient-to-r from-pink-500/20 to-indigo-500/20 hover:from-pink-500/30 hover:to-indigo-500/30 text-white px-4 py-2 rounded-full border border-pink-500/30 active:scale-95 transition-all font-medium shadow-sm shadow-pink-500/10">💖 На мій смак</button>
-                    <button type="button" onclick="searchByMood('Щось романтичне та ніжне для вечора удвох')" class="text-xs bg-pink-500/10 hover:bg-pink-500/20 text-pink-300 px-3 py-2 rounded-full border border-pink-500/20 active:scale-95 transition-all">🥰 Романтика</button>
-                    <button type="button" onclick="searchByMood('Легка весела комедія щоб посміятися від душі')" class="text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 px-3 py-2 rounded-full border border-amber-500/20 active:scale-95 transition-all">😂 Посміятися</button>
-                    <button type="button" onclick="searchByMood('Щось моторошне та напружене, тримає в напрузі')" class="text-xs bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 px-3 py-2 rounded-full border border-emerald-500/20 active:scale-95 transition-all">😱 Полоскотати нерви</button>
-                    <button type="button" onclick="searchByMood('Затишне, тепле кіно яке обіймає душу')" class="text-xs bg-orange-500/10 hover:bg-orange-500/20 text-orange-300 px-3 py-2 rounded-full border border-orange-500/20 active:scale-95 transition-all">☕ Затишно</button>
-                    <button type="button" onclick="searchByMood('Фантастика або фентезі з неймовірними світами')" class="text-xs bg-violet-500/10 hover:bg-violet-500/20 text-violet-300 px-3 py-2 rounded-full border border-violet-500/20 active:scale-95 transition-all">🚀 Пригоди</button>
-                    <button type="button" onclick="searchByMood('Глибоке, задумливе кіно зі змістом, після якого хочеться думати')" class="text-xs bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 px-3 py-2 rounded-full border border-cyan-500/20 active:scale-95 transition-all">🧠 Задумливе</button>
-                    <button type="button" onclick="searchByMood('Зворушлива емоційна історія, можна і поплакати')" class="text-xs bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 px-3 py-2 rounded-full border border-blue-500/20 active:scale-95 transition-all">🥹 Поплакати</button>
+                <div class="flex flex-wrap gap-1.5 md:gap-2 -mt-2 md:-mt-4 mb-2">
+                    <button type="button" onclick="searchByTaste()" id="tasteChip" class="text-xs min-h-[40px] md:min-h-[44px] bg-gradient-to-r from-pink-500/20 to-indigo-500/20 hover:from-pink-500/30 hover:to-indigo-500/30 text-white px-3.5 md:px-4 py-2 rounded-full border border-pink-500/30 active:scale-95 transition-all font-medium shadow-sm shadow-pink-500/10">💖 На мій смак</button>
+                    <button type="button" onclick="searchByMood('Щось романтичне та ніжне для вечора удвох')" class="text-xs bg-pink-500/10 hover:bg-pink-500/20 text-pink-300 px-3 py-1.5 md:py-2 rounded-full border border-pink-500/20 active:scale-95 transition-all">🥰 Романтика</button>
+                    <button type="button" onclick="searchByMood('Легка весела комедія щоб посміятися від душі')" class="text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 px-3 py-1.5 md:py-2 rounded-full border border-amber-500/20 active:scale-95 transition-all">😂 Посміятися</button>
+                    <button type="button" onclick="searchByMood('Щось моторошне та напружене, тримає в напрузі')" class="text-xs bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 px-3 py-1.5 md:py-2 rounded-full border border-emerald-500/20 active:scale-95 transition-all">😱 Полоскотати нерви</button>
+                    <button type="button" onclick="searchByMood('Затишне, тепле кіно яке обіймає душу')" class="text-xs bg-orange-500/10 hover:bg-orange-500/20 text-orange-300 px-3 py-1.5 md:py-2 rounded-full border border-orange-500/20 active:scale-95 transition-all">☕ Затишно</button>
+                    <button type="button" onclick="searchByMood('Фантастика або фентезі з неймовірними світами')" class="text-xs bg-violet-500/10 hover:bg-violet-500/20 text-violet-300 px-3 py-1.5 md:py-2 rounded-full border border-violet-500/20 active:scale-95 transition-all">🚀 Пригоди</button>
+                    <button type="button" onclick="searchByMood('Глибоке, задумливе кіно зі змістом, після якого хочеться думати')" class="text-xs bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 px-3 py-1.5 md:py-2 rounded-full border border-cyan-500/20 active:scale-95 transition-all">🧠 Задумливе</button>
+                    <button type="button" onclick="searchByMood('Зворушлива емоційна історія, можна і поплакати')" class="text-xs bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 px-3 py-1.5 md:py-2 rounded-full border border-blue-500/20 active:scale-95 transition-all">🥹 Поплакати</button>
                 </div>
-                <div class="space-y-3 relative">
+                <div class="space-y-2 md:space-y-3 relative">
                     <div class="flex justify-between items-end mb-1 ml-1">
-                        <label for="promptInput" class="text-sm font-medium text-pink-100/70 uppercase tracking-wider">Що сьогодні на серці? ✨</label>
+                        <label for="promptInput" class="text-xs sm:text-sm font-medium text-pink-100/70 uppercase tracking-wider">Що сьогодні на серці? ✨</label>
                         <button type="button" onclick="feelLucky()" class="text-[11px] text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 active:scale-95 px-3 py-1.5 rounded-full border border-indigo-500/20 transition flex items-center gap-1">
                             <span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span> Випадкова ідея
                         </button>
                     </div>
                     <div class="relative">
-                        <textarea id="promptInput" rows="3" class="w-full bg-white/5 border border-white/10 rounded-3xl px-6 py-5 pr-12 text-base md:text-lg text-white focus:ring-2 focus:ring-pink-400 outline-none placeholder-slate-500 transition-all hover:bg-white/10" placeholder="Наприклад: Щось затишне для вечора..."></textarea>
-                        <button type="button" onclick="document.getElementById('promptInput').value = ''; document.getElementById('promptInput').focus();" aria-label="Очистити запит" class="absolute top-4 right-4 text-slate-500 hover:text-pink-400 active:scale-90 w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors" title="Очистити запит"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+                        <textarea id="promptInput" rows="2" class="w-full bg-white/5 border border-white/10 rounded-2xl md:rounded-3xl px-4 py-3 md:px-6 md:py-4 pr-12 text-sm sm:text-base md:text-lg text-white focus:ring-2 focus:ring-pink-400 outline-none placeholder-slate-500 transition-all hover:bg-white/10" placeholder="Наприклад: Щось затишне для вечора..."></textarea>
+                        <button type="button" onclick="document.getElementById('promptInput').value = ''; document.getElementById('promptInput').focus();" aria-label="Очистити запит" class="absolute top-3 right-3 md:top-4 md:right-4 text-slate-500 hover:text-pink-400 active:scale-90 w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors" title="Очистити запит"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
                     </div>
                 </div>
 
-                <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-[#F3C56E] via-[#E5A93C] to-[#BE123C] hover:from-indigo-400 hover:to-pink-400 text-white font-bold text-xl py-5 rounded-3xl shadow-xl shadow-pink-500/20 transform transition active:scale-[0.98] flex justify-center items-center gap-4 disabled:opacity-70 disabled:cursor-not-allowed">
+                <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-[#F3C56E] via-[#E5A93C] to-[#BE123C] hover:from-indigo-400 hover:to-pink-400 text-white font-bold text-lg md:text-xl py-3.5 md:py-5 rounded-2xl md:rounded-3xl shadow-xl shadow-pink-500/20 transform transition active:scale-[0.98] flex justify-center items-center gap-3 md:gap-4 disabled:opacity-70 disabled:cursor-not-allowed">
                     <span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span> Створити мій вечір
                 </button>
             </form>
@@ -639,21 +623,23 @@
         }
 
         // --- API Конфігурація ---
-        let CURRENT_API_KEY = localStorage.getItem('gemini_api_key') || "";
         const TMDB_KEY = "3a61a409418b83fcb020683e206ae889";
         const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
         const TMDB_ORIGINAL_IMAGE = "https://image.tmdb.org/t/p/original";
-        
-        const MODELS_TO_TRY = [
-            "gemini-3.8-flash",
-            "gemini-3.5-flash",
-            "gemini-2.5-flash"
-        ];
         
         let currentLoaderInterval;
         let movieDataStore = {}; // Глобальне сховище для фільмів
         window.currentSimilarMovies = [];
         let isSpinning = false;
+        let currentSearchRequestId = 0; // Токен для захисту від race conditions
+
+        const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
+        function isValidMovieId(id) {
+            if (typeof id === 'number') return Number.isInteger(id) && id > 0;
+            if (typeof id === 'string') return SAFE_ID_REGEX.test(id.trim());
+            return false;
+        }
+
         // --- Стан пошуку для «Завантажити ще» ---
         let currentSearchState = {
             query: '',
@@ -664,34 +650,6 @@
             shownIds: [],
             isLoadingMore: false
         };
- 
-
-        // --- Управління ключами API ---
-        const apiModal = document.getElementById('apiModal');
-        const changeApiBtnHeader = document.getElementById('changeApiBtnHeader');
-        
-        
-
-        document.getElementById('saveApiKey').onclick = () => {
-            const val = document.getElementById('apiInput').value.trim();
-            if (val) {
-                if (!val.startsWith('AIza')) {
-                    const errMsg = document.getElementById('apiErrorMsg');
-                    errMsg.textContent = "Невірний формат ключа. Має починатися з 'AIza'.";
-                    errMsg.classList.remove('hidden');
-                    return;
-                }
-                localStorage.setItem('gemini_api_key', val);
-                CURRENT_API_KEY = val;
-                apiModal.classList.add('hidden');
-                if (changeApiBtnHeader) changeApiBtnHeader.classList.remove('hidden');
-            }
-        };
-
-        function resetApiKey() {
-            localStorage.removeItem('gemini_api_key');
-            location.reload();
-        }
 
         // --- Управління списками ---
         let favorites = (safeParseJSON('ani_movie_favorites', [])).filter(m => m && typeof m === 'object');
@@ -740,9 +698,13 @@
 
             if (allMovies.length === 0) return null;
 
-            // Підрахунок жанрів
+            const likedWatched = watchedMovies.filter(m => (m.userRating || m.reaction) !== 'dislike');
+            const dislikedWatched = watchedMovies.filter(m => (m.userRating || m.reaction) === 'dislike');
+
+            // Підрахунок жанрів (враховуємо лише улюблені та позитивно сприйняті переглянуті фільми)
+            const positiveMovies = [...favorites, ...likedWatched];
             const genreCounts = {};
-            allMovies.forEach(m => {
+            positiveMovies.forEach(m => {
                 if (m.genre) genreCounts[m.genre] = (genreCounts[m.genre] || 0) + 1;
             });
             const topGenres = Object.entries(genreCounts)
@@ -750,13 +712,14 @@
                 .slice(0, 3)
                 .map(([genre]) => genre);
 
-            // Останні фільми (для контексту)
+            // Останні фільми (для контексту) — виключаємо фільми з реакцією "дизлайк"
             const recentFavorites = favorites.slice(-5).map(m => m.title_ua || m.title_en).filter(Boolean);
-            const recentWatched = watchedMovies.slice(-5).map(m => m.title_ua || m.title_en).filter(Boolean);
+            const recentWatched = likedWatched.slice(-5).map(m => m.title_ua || m.title_en).filter(Boolean);
             const recentTitles = [...new Set([...recentFavorites, ...recentWatched])].slice(0, 8);
+            const dislikedTitles = dislikedWatched.slice(-5).map(m => m.title_ua || m.title_en).filter(Boolean);
 
             // Середній рейтинг фільмів які сподобались
-            const ratedMovies = allMovies.filter(m => parseFloat(m.rating) > 0);
+            const ratedMovies = positiveMovies.filter(m => parseFloat(m.rating) > 0);
             const avgRating = ratedMovies.length > 0
                 ? (ratedMovies.reduce((sum, m) => sum + parseFloat(m.rating), 0) / ratedMovies.length).toFixed(1)
                 : null;
@@ -769,6 +732,9 @@
             if (recentTitles.length > 0) {
                 profileDescription += `Нещодавно їй сподобались: ${recentTitles.join(', ')}. `;
             }
+            if (dislikedTitles.length > 0) {
+                profileDescription += `Не сподобались (НЕ рекомендуй схоже): ${dislikedTitles.join(', ')}. `;
+            }
             if (avgRating) {
                 profileDescription += `Зазвичай дивиться фільми з рейтингом ${avgRating}+. `;
             }
@@ -776,23 +742,24 @@
             // ID для виключення
             const allKnownIds = allMovies.map(m => m.id || m.imdbID).filter(Boolean);
 
-            return { topGenres, recentTitles, allKnownIds, profileDescription };
+            return { topGenres, recentTitles, dislikedTitles, allKnownIds, profileDescription };
         }
 
 
         let isHeaderCompact = false;
         window.addEventListener('scroll', () => {
             const header = document.getElementById('mainHeader');
+            if (!header) return;
             const title = header.querySelector('h1');
             
             if (window.scrollY > 80 && !isHeaderCompact) {
                 isHeaderCompact = true;
-                header.classList.remove('p-6'); header.classList.add('p-3', 'shadow-lg');
-                title.classList.remove('text-3xl', 'md:text-5xl'); title.classList.add('text-2xl', 'md:text-3xl');
+                header.classList.add('compact', 'shadow-lg');
+                if (title) { title.classList.remove('md:text-4xl'); title.classList.add('md:text-2xl'); }
             } else if (window.scrollY < 20 && isHeaderCompact) {
                 isHeaderCompact = false;
-                header.classList.add('p-6'); header.classList.remove('p-3', 'shadow-lg');
-                title.classList.add('text-3xl', 'md:text-5xl'); title.classList.remove('text-2xl', 'md:text-3xl');
+                header.classList.remove('compact', 'shadow-lg');
+                if (title) { title.classList.add('md:text-4xl'); title.classList.remove('md:text-2xl'); }
             }
         });
 
@@ -835,7 +802,7 @@
         function toggleFavorite(btn, movieJsonStr) {
             const movie = JSON.parse(decodeURIComponent(movieJsonStr));
             const identifier = movie.id || movie.imdbID; 
-            const index = favorites.findIndex(m => (m.id || m.imdbID) === identifier);
+            const index = favorites.findIndex(m => String(m.id || m.imdbID) === String(identifier));
             
             if (index === -1) {
                 favorites.push(movie);
@@ -849,7 +816,7 @@
             localStorage.setItem('ani_movie_favorites', JSON.stringify(favorites));
             movieDataStore[identifier] = movie;
             updateFavCount();
-            if(!document.getElementById('favoritesPanel').classList.contains('translate-x-full')) renderFavoritesList();
+            if(!document.getElementById('favoritesPanel')?.classList?.contains?.('translate-x-full')) renderFavoritesList();
         }
 
         function updateFavCount() {
@@ -866,19 +833,21 @@
             }
             list.innerHTML = favorites.map(m => {
                 const identifier = m.id || m.imdbID;
+                const safeId = escapeHtml(String(identifier));
                 return `
-                <div class="bg-white/5 border border-white/10 rounded-2xl p-4 flex gap-4 relative group cursor-pointer hover:bg-white/10 active:scale-[0.98] transition" onclick="openMovieModal(${identifier})">
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-4 flex gap-4 relative group cursor-pointer hover:bg-white/10 active:scale-[0.98] transition" onclick="openMovieModal('${safeId}')">
                     <img src="${escapeHtml(m.poster)}" class="w-16 h-24 object-cover rounded-lg opacity-0 transition-opacity duration-700" onload="this.classList.remove('opacity-0')" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 600%22%3E%3Crect fill=%22%231e293b%22 width=%22400%22 height=%22600%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 fill=%22%23475569%22 text-anchor=%22middle%22 font-size=%2248%22%3E🎬%3C/text%3E%3C/svg%3E'; this.classList.remove('opacity-0')">
                     <div class="flex-grow">
                         <h3 class="font-bold text-sm text-white mb-1 leading-tight">${escapeHtml(m.title_ua)}</h3>
                         <p class="text-xs text-slate-400 mb-2">${escapeHtml(m.year)}</p>
                     </div>
-                    <button onclick="event.stopPropagation(); removeFavorite('${identifier}')" aria-label="Видалити" class="absolute top-2 right-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-red-400 active:scale-90 p-2 opacity-0 group-hover:opacity-100 transition"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+                    <button onclick="event.stopPropagation(); removeFavorite('${safeId}')" aria-label="Видалити" class="absolute top-2 right-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-red-400 active:scale-90 p-2 opacity-0 group-hover:opacity-100 transition"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
                 </div>
             `}).join('');
         }
 
         function removeFavorite(identifier) {
+            if (!isValidMovieId(identifier)) return;
             const existingFavorites = safeParseJSON('ani_movie_favorites', []);
             const removedIndex = existingFavorites.findIndex(m => String(m.id || m.imdbID) === String(identifier));
             if (removedIndex > -1) {
@@ -895,7 +864,7 @@
                     favorites.push(removedMovie);
                     localStorage.setItem('ani_movie_favorites', JSON.stringify(favorites));
                     updateFavCount();
-                    if(!document.getElementById('favoritesPanel').classList.contains('translate-x-full')) renderFavoritesList();
+                    if(!document.getElementById('favoritesPanel')?.classList?.contains?.('translate-x-full')) renderFavoritesList();
                     const undoBtn = document.getElementById(`fav-btn-${removedMovie.id || removedMovie.imdbID}`);
                     if (undoBtn) { undoBtn.innerHTML = ICONS.heart(true); undoBtn.classList.add('text-pink-500'); undoBtn.classList.remove('text-white/30'); }
                     showToast("✨ Відновлено!");
@@ -939,7 +908,61 @@
             localStorage.setItem('ani_movie_watched', JSON.stringify(watchedMovies));
             movieDataStore[id] = movie;
             updateWatchedCount();
-            if(!document.getElementById('watchedPanel').classList.contains('translate-x-full')) renderWatchedList();
+            if(!document.getElementById('watchedPanel')?.classList?.contains?.('translate-x-full')) renderWatchedList();
+        }
+
+        function setWatchedReaction(identifier, reaction) {
+            if (!isValidMovieId(identifier)) return;
+            const movie = watchedMovies.find(m => String(m.id || m.imdbID) === String(identifier));
+            if (!movie) return;
+
+            if (movie.userRating === reaction || movie.reaction === reaction) {
+                delete movie.userRating;
+                delete movie.reaction;
+            } else {
+                movie.userRating = reaction;
+                movie.reaction = reaction;
+            }
+
+            localStorage.setItem('ani_movie_watched', JSON.stringify(watchedMovies));
+            if (movieDataStore[identifier]) {
+                movieDataStore[identifier].userRating = movie.userRating;
+                movieDataStore[identifier].reaction = movie.reaction;
+            }
+
+            renderWatchedList();
+            renderWatchedStats();
+            updateModalReactions(identifier);
+
+            if (movie.userRating === 'like') {
+                showToast("👍 Тобі сподобалось! Врахуємо це в рекомендаціях");
+            } else if (movie.userRating === 'dislike') {
+                showToast("👎 Не сподобалось. Більше схожого не радитимемо");
+            } else {
+                showToast("Оцінку скинуто");
+            }
+        }
+
+        function updateModalReactions(id) {
+            const container = document.getElementById(`modal-reactions-${id}`);
+            if (!container || typeof container.querySelector !== 'function') return;
+            const movie = watchedMovies.find(m => String(m.id || m.imdbID) === String(id));
+            if (!movie) {
+                container.classList.add('hidden');
+                return;
+            }
+            container.classList.remove('hidden');
+            const likeBtn = container.querySelector('.reaction-like');
+            const dislikeBtn = container.querySelector('.reaction-dislike');
+            const isLiked = movie.userRating === 'like' || movie.reaction === 'like';
+            const isDisliked = movie.userRating === 'dislike' || movie.reaction === 'dislike';
+
+            if (likeBtn) {
+                likeBtn.className = `reaction-like ${isLiked ? 'text-emerald-400 bg-emerald-500/20 border-emerald-500/50' : 'text-slate-400 hover:text-white bg-white/5 border-white/10'} px-3 py-2 rounded-full text-sm font-medium border active:scale-95 transition flex items-center gap-1.5`;
+            }
+            if (dislikeBtn) {
+                dislikeBtn.className = `reaction-dislike ${isDisliked ? 'text-rose-400 bg-rose-500/20 border-rose-500/50' : 'text-slate-400 hover:text-white bg-white/5 border-white/10'} px-3 py-2 rounded-full text-sm font-medium border active:scale-95 transition flex items-center gap-1.5`;
+            }
         }
 
         function toggleWatchedModal(id, movieStr) {
@@ -947,7 +970,7 @@
             toggleWatched(cardBtn, movieStr, id);
 
             // Оновлюємо кнопку в модалці
-            const isW = watchedMovies.some(w => w.id == id);
+            const isW = watchedMovies.some(w => String(w.id || w.imdbID) === String(id));
             const modalBtn = document.getElementById('modal-watch-btn');
             if(isW) {
                 modalBtn.innerHTML = ICONS.close + " Не бачила";
@@ -955,6 +978,11 @@
             } else {
                 modalBtn.innerHTML = ICONS.check + " Вже бачила";
                 modalBtn.className = "bg-indigo-500/20 text-indigo-300 px-6 py-3 rounded-full font-bold hover:bg-indigo-500/30 active:scale-95 transition-all border border-indigo-500/30 flex items-center gap-2";
+            }
+            const reactionsContainer = document.getElementById(`modal-reactions-${id}`);
+            if (reactionsContainer) {
+                if (isW) reactionsContainer.classList.remove('hidden');
+                else reactionsContainer.classList.add('hidden');
             }
         }
 
@@ -1010,20 +1038,34 @@
             const reversedWatched = [...watchedMovies].reverse();
             list.innerHTML = reversedWatched.map(m => {
                 const identifier = m.id || m.imdbID;
+                const safeId = escapeHtml(String(identifier));
+                const isLiked = m.userRating === 'like' || m.reaction === 'like';
+                const isDisliked = m.userRating === 'dislike' || m.reaction === 'dislike';
+                const likeClass = isLiked ? "text-emerald-400 bg-emerald-500/20 border-emerald-500/50" : "text-slate-400 hover:text-white bg-white/5 border-white/10";
+                const dislikeClass = isDisliked ? "text-rose-400 bg-rose-500/20 border-rose-500/50" : "text-slate-400 hover:text-white bg-white/5 border-white/10";
                 return `
-                <div class="bg-white/5 border border-white/10 rounded-2xl p-4 flex gap-4 relative group cursor-pointer hover:bg-white/10 active:scale-[0.98] transition" onclick="openMovieModal(${identifier})">
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-4 flex gap-4 relative group cursor-pointer hover:bg-white/10 active:scale-[0.98] transition" onclick="openMovieModal('${safeId}')">
                     <img src="${escapeHtml(m.poster)}" class="w-16 h-24 object-cover rounded-lg opacity-0 transition-opacity duration-700" onload="this.classList.remove('opacity-0')" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 600%22%3E%3Crect fill=%22%231e293b%22 width=%22400%22 height=%22600%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 fill=%22%23475569%22 text-anchor=%22middle%22 font-size=%2248%22%3E🎬%3C/text%3E%3C/svg%3E'; this.classList.remove('opacity-0')">
-                    <div class="flex-grow">
-                        <h3 class="font-bold text-sm text-white mb-1 leading-tight">${escapeHtml(m.title_ua)}</h3>
+                    <div class="flex-grow min-w-0">
+                        <h3 class="font-bold text-sm text-white mb-1 leading-tight truncate">${escapeHtml(m.title_ua)}</h3>
                         <p class="text-xs text-slate-400 mb-2">${escapeHtml(m.year)}</p>
-                        <p class="text-[10px] text-indigo-300/70 italic">✓ Переглянуто</p>
+                        <div class="flex items-center gap-2">
+                            <button onclick="event.stopPropagation(); setWatchedReaction('${safeId}', 'like')" class="${likeClass} px-2.5 py-1 rounded-full text-xs font-medium border active:scale-95 transition flex items-center gap-1" title="Сподобалось">
+                                <span>👍</span>
+                            </button>
+                            <button onclick="event.stopPropagation(); setWatchedReaction('${safeId}', 'dislike')" class="${dislikeClass} px-2.5 py-1 rounded-full text-xs font-medium border active:scale-95 transition flex items-center gap-1" title="Не сподобалось">
+                                <span>👎</span>
+                            </button>
+                            <span class="text-[10px] text-indigo-300/70 italic ml-1">✓ Переглянуто</span>
+                        </div>
                     </div>
-                    <button onclick="event.stopPropagation(); removeWatched('${identifier}')" aria-label="Видалити" class="absolute top-2 right-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-red-400 active:scale-90 p-2 opacity-0 group-hover:opacity-100 transition"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+                    <button onclick="event.stopPropagation(); removeWatched('${safeId}')" aria-label="Видалити" class="absolute top-2 right-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-red-400 active:scale-90 p-2 opacity-0 group-hover:opacity-100 transition"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
                 </div>
             `}).join('');
         }
 
         function removeWatched(identifier) {
+            if (!isValidMovieId(identifier)) return;
             watchedMovies = watchedMovies.filter(m => String(m.id || m.imdbID) !== String(identifier));
             localStorage.setItem('ani_movie_watched', JSON.stringify(watchedMovies));
             updateWatchedCount(); renderWatchedList();
@@ -1176,7 +1218,7 @@
             }
         }
 
-                async function callGemini(prompt, systemPrompt = "", isJson = true, silent = false) {
+        async function callGemini(prompt, systemPrompt = "", isJson = true, silent = false) {
             try {
                 const res = await fetch('/api/recommend', {
                     method: 'POST',
@@ -1190,37 +1232,6 @@
                 const errData = await res.json().catch(() => null);
                 throw new Error(errData?.error || `Сервер відповів з помилкою (${res.status})`);
             } catch (err) {
-                if (CURRENT_API_KEY && CURRENT_API_KEY.startsWith('AIza')) {
-                    let lastErrorMsg = "";
-                    for (const model of MODELS_TO_TRY) {
-                        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${CURRENT_API_KEY}`;
-                        try {
-                            const bodyData = { contents: [{ parts: [{ text: prompt }] }] };
-                            if (systemPrompt) {
-                                bodyData.systemInstruction = { parts: [{ text: systemPrompt }] };
-                            }
-                            if (isJson) {
-                                bodyData.generationConfig = { responseMimeType: "application/json" };
-                            }
-
-                            const response = await fetchWithRetry(url, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(bodyData)
-                            });
-                            
-                            if (response.ok) {
-                                const data = await response.json();
-                                return data.candidates?.[0]?.content?.parts?.[0]?.text;
-                            }
-                            lastErrorMsg = `HTTP Error ${response.status}`;
-                        } catch (directErr) {
-                            lastErrorMsg = directErr.message;
-                        }
-                    }
-                    console.warn("Direct API fallback failed:", lastErrorMsg);
-                }
-
                 if (!silent && typeof showToast === 'function') {
                     showToast("Сервер тимчасово недоступний. Спробуй ще раз.");
                 }
@@ -1309,10 +1320,10 @@
             const cardOpacity = isWatched ? "opacity-40 grayscale" : "";
 
             return `
-                <div id="movie-card-${id}" class="movie-card border border-white/5 rounded-[1.5rem] overflow-hidden flex flex-col h-full movie-card-anim relative cursor-pointer group aspect-[2/3] ${cardOpacity}" style="animation-delay: ${index * 80}ms" onclick="openMovieModal(${id})">
+                <div id="movie-card-${id}" class="movie-card border border-white/5 rounded-[1.5rem] overflow-hidden flex flex-col h-full movie-card-anim relative cursor-pointer group aspect-[2/3] ${cardOpacity}" style="animation-delay: ${index * 80}ms" onclick="openMovieModal('${escapeHtml(String(id))}')">
                     <button id="fav-btn-${id}" onclick="event.stopPropagation(); toggleFavorite(this, '${movieDataForStorage}')" class="absolute top-3 left-3 z-20 text-xl ${heartClass} hover:scale-110 active:scale-90 hover:text-pink-400 transition-all filter drop-shadow-lg bg-black/40 rounded-full min-w-[44px] min-h-[44px] w-11 h-11 flex items-center justify-center backdrop-blur-md border border-white/10">${heartIcon}</button>
                     
-                    <button id="watch-btn-${id}" onclick="event.stopPropagation(); toggleWatched(this, '${movieDataForStorage}', ${id})" class="absolute top-3 left-16 z-20 text-xl ${watchedClass} hover:scale-110 active:scale-90 hover:text-indigo-400 transition-all filter drop-shadow-lg rounded-full min-w-[44px] min-h-[44px] flex items-center justify-center backdrop-blur-md border" title="Відмітити як переглянуте">${ICONS.check}</button>
+                    <button id="watch-btn-${id}" onclick="event.stopPropagation(); toggleWatched(this, '${movieDataForStorage}', '${escapeHtml(String(id))}')" class="absolute top-3 left-16 z-20 text-xl ${watchedClass} hover:scale-110 active:scale-90 hover:text-indigo-400 transition-all filter drop-shadow-lg rounded-full min-w-[44px] min-h-[44px] flex items-center justify-center backdrop-blur-md border" title="Відмітити як переглянуте">${ICONS.check}</button>
 
                     ${rating !== 'N/A' && rating !== '0.0' ? `<div class="absolute top-3 right-3 z-20 bg-black/60 backdrop-blur-md px-2 py-1 rounded-lg text-pink-300 font-bold text-xs shadow-lg border border-white/10">${ICONS.star} ${rating}</div>` : ''}
                     
@@ -1344,6 +1355,7 @@
         }
 
         async function openMovieModal(id) {
+            if (!isValidMovieId(id)) { console.warn("Invalid movie id in openMovieModal:", id); return; }
             pushModalState('movieModal');
             const modal = document.getElementById('movieModal');
             const content = document.getElementById('movieModalContent');
@@ -1390,12 +1402,16 @@
                 
                 const isFav = favorites.some(fav => (fav.id || fav.imdbID) == movie.id);
                 const isWatchedModal = watchedMovies.some(w => (w.id || w.imdbID) == movie.id);
+                const watchedMovie = watchedMovies.find(w => String(w.id || w.imdbID) === String(movie.id));
+                const isLiked = watchedMovie && (watchedMovie.userRating === 'like' || watchedMovie.reaction === 'like');
+                const isDisliked = watchedMovie && (watchedMovie.userRating === 'dislike' || watchedMovie.reaction === 'dislike');
                 const watchedBtnText = isWatchedModal ? ICONS.close + " Не бачила" : ICONS.eye(true) + " Вже бачила";
                 const watchedBtnClass = isWatchedModal ? "bg-slate-700 text-white border-slate-600" : "bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 border-indigo-500/30";
                 const movieYear = movie.year || (details.release_date ? details.release_date.split('-')[0] : 'N/A');
                 const movieGenre = (details.genres && details.genres.length > 0) ? details.genres[0].name : (movie.genre || 'Кіно');
                 const movieRating = details.vote_average != null ? details.vote_average.toFixed(1) : (movie.rating || 'N/A');
                 
+                const safeIdArg = typeof movie.id === 'number' ? movie.id : `'${escapeHtml(String(movie.id))}'`;
                 const storageStr = encodeURIComponent(JSON.stringify({ 
                     id: movie.id, 
                     title_ua: movie.title_ua || details.title, 
@@ -1429,13 +1445,18 @@
                             <p class="text-slate-300 text-sm md:text-base leading-relaxed mb-8 max-w-3xl">${escapeHtml(plot)}</p>
 
                             <div id="modalButtons" class="flex flex-wrap gap-4 mt-auto">
-                                <button id="modal-fav-btn" onclick="toggleFavoriteModal(${movie.id}, '${storageStr}')" class="bg-white/10 hover:bg-white/20 text-white px-6 md:px-8 py-3 md:py-4 rounded-full font-bold active:scale-95 transition-all flex items-center gap-2 text-sm md:text-base">
+                                <button id="modal-fav-btn" onclick="toggleFavoriteModal(${safeIdArg}, '${storageStr}')" class="bg-white/10 hover:bg-white/20 text-white px-6 md:px-8 py-3 md:py-4 rounded-full font-bold active:scale-95 transition-all flex items-center gap-2 text-sm md:text-base">
                                     ${isFav ? ICONS.heart(true) + " Збережено" : ICONS.heart(false) + " Зберегти"}
                                 </button>
                                 ${trailerKey ? `<button onclick="openVideoModal('${trailerKey}')" class="bg-white text-slate-900 px-6 py-3 rounded-full font-bold hover:bg-slate-200 active:scale-95 transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(255,255,255,0.3)]"><span>${ICONS.play}</span> Трейлер</button>` : `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(rawTitleEn + ' official trailer')}" target="_blank" class="bg-white/10 text-white px-6 py-3 rounded-full font-bold hover:bg-white/20 active:scale-95 transition-colors flex items-center gap-2"><span>${ICONS.play}</span> YouTube</a>`}
                                 
-                                <button onclick="toggleWatchedModal(${movie.id}, '${storageStr}')" id="modal-watch-btn" class="${watchedBtnClass} px-6 py-3 rounded-full font-bold active:scale-95 transition-all border flex items-center gap-2">${watchedBtnText}</button>
+                                <button onclick="toggleWatchedModal(${safeIdArg}, '${storageStr}')" id="modal-watch-btn" class="${watchedBtnClass} px-6 py-3 rounded-full font-bold active:scale-95 transition-all border flex items-center gap-2">${watchedBtnText}</button>
                                 
+                                <div id="modal-reactions-${movie.id}" class="inline-flex items-center gap-1.5 ${isWatchedModal ? '' : 'hidden'}">
+                                    <button onclick="setWatchedReaction('${escapeHtml(String(movie.id))}', 'like')" class="reaction-like ${isLiked ? 'text-emerald-400 bg-emerald-500/20 border-emerald-500/50' : 'text-slate-400 hover:text-white bg-white/5 border-white/10'} px-3 py-2 rounded-full text-sm font-medium border active:scale-95 transition flex items-center gap-1.5" title="Сподобалось"><span>👍</span></button>
+                                    <button onclick="setWatchedReaction('${escapeHtml(String(movie.id))}', 'dislike')" class="reaction-dislike ${isDisliked ? 'text-rose-400 bg-rose-500/20 border-rose-500/50' : 'text-slate-400 hover:text-white bg-white/5 border-white/10'} px-3 py-2 rounded-full text-sm font-medium border active:scale-95 transition flex items-center gap-1.5" title="Не сподобалось"><span>👎</span></button>
+                                </div>
+
                                 ${window.currentSimilarMovies.length > 0 ? `<button onclick="renderSimilarMovies()" class="bg-indigo-500/20 text-indigo-300 px-6 py-3 rounded-full font-bold hover:bg-indigo-500/30 active:scale-95 transition-all border border-indigo-500/30 flex items-center gap-2"><span>${ICONS.similar}</span> Схожі</button>` : ''}
                                 
                                 <button data-title="${safeTitleEn}" onclick="getAiCritique(this.dataset.title, this)" class="bg-pink-500/10 text-pink-300 px-6 py-3 rounded-full font-bold hover:bg-pink-500/20 active:scale-95 transition-all border border-pink-500/30 flex items-center gap-2"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span> Враження друга ✨</button>
@@ -1449,10 +1470,14 @@
                 if (movie && (movie.title_ua || movie.title_en)) {
                     const isFav = favorites.some(fav => (fav.id || fav.imdbID) == movie.id);
                     const isWatchedModal = watchedMovies.some(w => (w.id || w.imdbID) == movie.id);
+                    const watchedMovie = watchedMovies.find(w => String(w.id || w.imdbID) === String(movie.id));
+                    const isLiked = watchedMovie && (watchedMovie.userRating === 'like' || watchedMovie.reaction === 'like');
+                    const isDisliked = watchedMovie && (watchedMovie.userRating === 'dislike' || watchedMovie.reaction === 'dislike');
                     const watchedBtnText = isWatchedModal ? ICONS.close + " Не бачила" : ICONS.eye(true) + " Вже бачила";
                     const watchedBtnClass = isWatchedModal ? "bg-slate-700 text-white border-slate-600" : "bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 border-indigo-500/30";
                     const rawOfflineTitleEn = movie.title_en || movie.original_title || movie.title_ua || '';
                     const safeTitleEn = escapeHtml(rawOfflineTitleEn);
+                    const safeIdArg = typeof movie.id === 'number' ? movie.id : `'${escapeHtml(String(movie.id))}'`;
                     const storageStr = encodeURIComponent(JSON.stringify({
                         id: movie.id,
                         title_ua: movie.title_ua || movie.title || 'Фільм',
@@ -1487,10 +1512,14 @@
                                 <p class="text-slate-300 text-sm md:text-base leading-relaxed mb-8 max-w-3xl">${escapeHtml(movie.plot || "Опис збереженого фільму.")}</p>
 
                                 <div id="modalButtons" class="flex flex-wrap gap-4 mt-auto">
-                                    <button id="modal-fav-btn" onclick="toggleFavoriteModal(${movie.id}, '${storageStr}')" class="bg-white/10 hover:bg-white/20 text-white px-6 md:px-8 py-3 md:py-4 rounded-full font-bold active:scale-95 transition-all flex items-center gap-2 text-sm md:text-base">
+                                    <button id="modal-fav-btn" onclick="toggleFavoriteModal(${safeIdArg}, '${storageStr}')" class="bg-white/10 hover:bg-white/20 text-white px-6 md:px-8 py-3 md:py-4 rounded-full font-bold active:scale-95 transition-all flex items-center gap-2 text-sm md:text-base">
                                         ${isFav ? ICONS.heart(true) + " Збережено" : ICONS.heart(false) + " Зберегти"}
                                     </button>
-                                    <button onclick="toggleWatchedModal(${movie.id}, '${storageStr}')" id="modal-watch-btn" class="${watchedBtnClass} px-6 py-3 rounded-full font-bold active:scale-95 transition-all border flex items-center gap-2">${watchedBtnText}</button>
+                                    <button onclick="toggleWatchedModal(${safeIdArg}, '${storageStr}')" id="modal-watch-btn" class="${watchedBtnClass} px-6 py-3 rounded-full font-bold active:scale-95 transition-all border flex items-center gap-2">${watchedBtnText}</button>
+                                    <div id="modal-reactions-${movie.id}" class="inline-flex items-center gap-1.5 ${isWatchedModal ? '' : 'hidden'}">
+                                        <button onclick="setWatchedReaction('${escapeHtml(String(movie.id))}', 'like')" class="reaction-like ${isLiked ? 'text-emerald-400 bg-emerald-500/20 border-emerald-500/50' : 'text-slate-400 hover:text-white bg-white/5 border-white/10'} px-3 py-2 rounded-full text-sm font-medium border active:scale-95 transition flex items-center gap-1.5" title="Сподобалось"><span>👍</span></button>
+                                        <button onclick="setWatchedReaction('${escapeHtml(String(movie.id))}', 'dislike')" class="reaction-dislike ${isDisliked ? 'text-rose-400 bg-rose-500/20 border-rose-500/50' : 'text-slate-400 hover:text-white bg-white/5 border-white/10'} px-3 py-2 rounded-full text-sm font-medium border active:scale-95 transition flex items-center gap-1.5" title="Не сподобалось"><span>👎</span></button>
+                                    </div>
                                     <button data-title="${safeTitleEn}" onclick="getAiCritique(this.dataset.title, this)" class="bg-pink-500/10 text-pink-300 px-6 py-3 rounded-full font-bold hover:bg-pink-500/20 active:scale-95 transition-all border border-pink-500/30 flex items-center gap-2"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span> Враження друга ✨</button>
                                 </div>
                             </div>
@@ -1596,10 +1625,16 @@
             const loadMoreContainer = document.getElementById('loadMoreContainer');
             var restoreBtn;
 
+            const thisRequestId = appendMode ? currentSearchRequestId : ++currentSearchRequestId;
+
             if (!appendMode) {
                 const originalBtnHtml = submitBtn.innerHTML;
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = `<span class="animate-spin inline-block"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline-block"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span> <span>Магія в процесі...</span>`;
+
+                if (loadMoreBtn) loadMoreBtn.disabled = false;
+                const loadMoreText = document.getElementById('loadMoreText');
+                if (loadMoreText) loadMoreText.textContent = 'Ще більше магії';
 
                 resultsGrid.innerHTML = ""; loader.classList.remove('hidden'); loader.classList.add('flex');
                 loadMoreContainer.classList.add('hidden');
@@ -1614,15 +1649,21 @@
 
                 currentSearchState = { query, genre, minYear, maxYear, shownTitles: [], shownIds: [], isLoadingMore: false };
 
-                restoreBtn = () => { submitBtn.disabled = false; submitBtn.innerHTML = originalBtnHtml; };
+                restoreBtn = () => {
+                    if (thisRequestId !== currentSearchRequestId) return;
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHtml;
+                };
             } else {
                 currentSearchState.isLoadingMore = true;
                 loadMoreBtn.disabled = true;
-                document.getElementById('loadMoreText').textContent = 'Шукаю ще...';
+                const loadMoreText = document.getElementById('loadMoreText');
+                if (loadMoreText) loadMoreText.textContent = 'Шукаю ще...';
                 restoreBtn = () => {
-                    loadMoreBtn.disabled = false;
-                    document.getElementById('loadMoreText').textContent = 'Ще більше магії';
-                    currentSearchState.isLoadingMore = false;
+                    if (loadMoreBtn) loadMoreBtn.disabled = false;
+                    const lmText = document.getElementById('loadMoreText');
+                    if (lmText) lmText.textContent = 'Ще більше магії';
+                    if (currentSearchState) currentSearchState.isLoadingMore = false;
                 };
             }
 
@@ -1644,6 +1685,8 @@
                     `Запит: ${query}. Жанр: ${genre}. Роки: ${minYear} - ${maxYear}.${excludeStr}`,
                     systemPrompt, true
                 );
+
+                if (thisRequestId !== currentSearchRequestId) return;
 
                 let moviesList = [];
                 console.log("moviesList:", rawResponse); try { moviesList = JSON.parse(rawResponse); }
@@ -1674,6 +1717,7 @@
                 let actualSeenCount = 0;
 
                 for (let i = 0; i < moviesList.length; i++) {
+                    if (thisRequestId !== currentSearchRequestId) return;
                     if (displayedCount >= 8) break;
                     const m = moviesList[i];
                     try {
@@ -1690,12 +1734,14 @@
                                 }
                             }
                         }
+                        if (thisRequestId !== currentSearchRequestId) return;
                         if (!searchData.results || searchData.results.length === 0) {
                             const res2 = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(m.title_en)}&language=uk-UA`);
                             if (res2.ok) {
                                 searchData = await res2.json();
                             }
                         }
+                        if (thisRequestId !== currentSearchRequestId) return;
 
                         if (searchData.results?.length > 0) {
                             let tmdbMovie = null;
@@ -1720,9 +1766,17 @@
                             if (currentSearchState.shownIds.includes(tmdbMovie.id)) continue;
 
                             const detailsRes = await fetch(`https://api.themoviedb.org/3/movie/${tmdbMovie.id}?api_key=${TMDB_KEY}&language=uk-UA`);
+                            if (thisRequestId !== currentSearchRequestId) return;
                             const data = await detailsRes.json();
 
                             const releaseYear = data.release_date ? data.release_date.split('-')[0] : 'N/A';
+                            const parsedTmdbYear = parseInt(releaseYear, 10);
+                            const effectiveYear = !isNaN(parsedTmdbYear) ? parsedTmdbYear : yNum;
+                            if (!isNaN(effectiveYear) && (effectiveYear < minYear || effectiveYear > maxYear)) {
+                                skippedByYear++;
+                                continue;
+                            }
+
                             const posterUrl = data.poster_path ? `${TMDB_IMAGE_BASE}${data.poster_path}` : 'https://via.placeholder.com/400x600/1e293b/475569?text=' + encodeURIComponent(m.title_ua);
                             const firstGenre = data.genres?.length > 0 ? data.genres[0].name : 'Кіно';
                             const rating = data.vote_average?.toFixed(1) || 'N/A';
@@ -1748,6 +1802,8 @@
                         console.error(err); 
                     }
                 }
+
+                if (thisRequestId !== currentSearchRequestId) return;
 
                 for (let i = displayedCount; i < skeletonCards.length; i++) {
                     if (skeletonCards[i] && skeletonCards[i].parentNode) skeletonCards[i].remove();
@@ -1786,6 +1842,9 @@
                         ? [...safeParseJSON('ani_last_results', []), ...finalFetchedMovies]
                         : finalFetchedMovies;
                     localStorage.setItem('ani_last_results', JSON.stringify(allShownMovies));
+                    if (loadMoreBtn) loadMoreBtn.disabled = false;
+                    const loadMoreText = document.getElementById('loadMoreText');
+                    if (loadMoreText) loadMoreText.textContent = 'Ще більше магії';
                     loadMoreContainer.classList.remove('hidden');
                 } else if (appendMode && displayedCount === 0) {
                     showToast("Зірки вичерпали ідеї на цю тему ✨");
@@ -1794,6 +1853,10 @@
 
                 restoreBtn();
             } catch (err) {
+                if (loadMoreBtn) loadMoreBtn.disabled = false;
+                const loadMoreText = document.getElementById('loadMoreText');
+                if (loadMoreText) loadMoreText.textContent = 'Ще більше магії';
+                if (thisRequestId !== currentSearchRequestId) return;
                 if (currentLoaderInterval) clearInterval(currentLoaderInterval);
                 loader.classList.add('hidden'); loader.classList.remove('flex');
                 restoreBtn();
@@ -1841,6 +1904,9 @@
             const cached = safeParseJSON(cacheKey, null);
 
             if (cached && cached.date === today && cached.movie) {
+                if (cached.movie.id) {
+                    movieDataStore[cached.movie.id] = cached.movie;
+                }
                 renderMovieOfTheDay(cached.movie);
                 return;
             }
@@ -1916,6 +1982,10 @@
         }
 
         function renderMovieOfTheDay(movie) {
+            if (!movie) return;
+            if (movie.id) {
+                movieDataStore[movie.id] = movie;
+            }
             const container = document.getElementById('movieOfTheDay');
             document.getElementById('motdPoster').src = movie.poster || '';
             document.getElementById('motdPoster').alt = escapeHtml(movie.title_ua);
@@ -2154,7 +2224,11 @@
         URL.revokeObjectURL(url);
     }
     function importDataBackup(event) {
-        const file = event.target.files[0];
+        const input = event && event.target;
+        const file = input && input.files && input.files[0];
+        if (input) {
+            try { input.value = ''; } catch (_) {}
+        }
         if (!file) return;
         const reader = new FileReader();
         reader.onload = function(e) {
@@ -2162,54 +2236,81 @@
                 const data = JSON.parse(e.target.result);
                 if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error("Invalid");
 
-                const validateMovie = (m) => {
-                    return m && typeof m === 'object' && ('id' in m || 'imdbID' in m) && ('title_ua' in m || 'title_en' in m) && 'poster' in m;
-                };
-
-                const normalizeMovie = (m) => ({
-                    id: m.id || m.imdbID,
-                    title_ua: m.title_ua || m.title_en || 'Фільм',
-                    title_en: m.title_en || m.title_ua || 'Movie',
-                    year: m.year || 'N/A',
-                    genre: m.genre || 'Кіно',
-                    rating: m.rating != null ? String(m.rating) : '—',
-                    poster: m.poster,
-                    plot: m.plot || ''
-                });
-
                 const validatePoster = (url) => {
                     if (typeof url !== 'string') return false;
-                    if (url.includes('"') || url.includes("'") || url.includes('<') || url.includes('>')) return false;
-                    if (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('data:') || url.startsWith('icons/')) return true;
+                    if (url.includes('"') || url.includes("'") || url.includes('<') || url.includes('>') || url.includes('`')) return false;
+                    if (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('data:') || url.startsWith('icons/') || url.startsWith('assets/')) return true;
                     return false;
+                };
+
+                const validateMovie = (m) => {
+                    if (!m || typeof m !== 'object' || Array.isArray(m)) return false;
+                    const rawId = m.id !== undefined ? m.id : m.imdbID;
+                    if (!isValidMovieId(rawId)) return false;
+                    if (!('title_ua' in m || 'title_en' in m || 'title' in m)) return false;
+                    if (!('poster' in m) || !validatePoster(m.poster)) return false;
+                    return true;
+                };
+
+                const normalizeMovie = (m) => {
+                    const rawId = m.id !== undefined ? m.id : m.imdbID;
+                    const norm = {
+                        id: typeof rawId === 'number' ? rawId : String(rawId),
+                        title_ua: typeof m.title_ua === 'string' && m.title_ua.trim() ? m.title_ua.trim() : (typeof m.title_en === 'string' && m.title_en.trim() ? m.title_en.trim() : (typeof m.title === 'string' && m.title.trim() ? m.title.trim() : 'Фільм')),
+                        title_en: typeof m.title_en === 'string' && m.title_en.trim() ? m.title_en.trim() : (typeof m.title_ua === 'string' && m.title_ua.trim() ? m.title_ua.trim() : (typeof m.title === 'string' && m.title.trim() ? m.title.trim() : 'Movie')),
+                        year: m.year != null && String(m.year).trim() ? String(m.year).trim() : 'N/A',
+                        genre: typeof m.genre === 'string' && m.genre.trim() ? m.genre.trim() : 'Кіно',
+                        rating: m.rating != null && String(m.rating).trim() ? String(m.rating).trim() : '—',
+                        poster: m.poster,
+                        plot: typeof m.plot === 'string' ? m.plot : ''
+                    };
+                    if (m.userRating === 'like' || m.userRating === 'dislike') {
+                        norm.userRating = m.userRating;
+                    } else if (m.reaction === 'like' || m.reaction === 'dislike') {
+                        norm.userRating = m.reaction;
+                    }
+                    return norm;
                 };
 
                 const rawWatched = Array.isArray(data.watched) ? data.watched : (Array.isArray(data.watchedMovies) ? data.watchedMovies : null);
                 const rawFavs = Array.isArray(data.favorites) ? data.favorites : null;
 
-                if (!rawFavs && !rawWatched) throw new Error("No valid keys");
+                if (rawFavs === null && rawWatched === null) throw new Error("No valid keys");
 
-                let importedAny = false;
+                let validFavs = null;
+                if (rawFavs !== null) {
+                    for (const m of rawFavs) {
+                        if (!validateMovie(m)) throw new Error("Invalid movie in favorites");
+                    }
+                    validFavs = rawFavs.map(normalizeMovie);
+                }
 
-                if (rawFavs) {
-                    const validFavs = rawFavs.filter(m => validateMovie(m) && validatePoster(m.poster)).map(normalizeMovie);
-                    if (validFavs.length > 0) importedAny = true;
+                let validWatched = null;
+                if (rawWatched !== null) {
+                    for (const m of rawWatched) {
+                        if (!validateMovie(m)) throw new Error("Invalid movie in watched");
+                    }
+                    validWatched = rawWatched.map(normalizeMovie);
+                }
+
+                const totalValidCount = (validFavs ? validFavs.length : 0) + (validWatched ? validWatched.length : 0);
+                const isEmptyListStructure = (validFavs !== null && validFavs.length === 0) || (validWatched !== null && validWatched.length === 0);
+                if (totalValidCount === 0 && !isEmptyListStructure) throw new Error("No valid items");
+
+                // ATOMIC COMMIT: Only update in-memory state and localStorage after all validations pass
+                if (validFavs !== null) {
                     localStorage.setItem('ani_movie_favorites', JSON.stringify(validFavs));
                     favorites = validFavs;
                     validFavs.forEach(m => { movieDataStore[m.id || m.imdbID] = m; });
                 }
-                
-                if (rawWatched) {
-                    const validWatched = rawWatched.filter(m => validateMovie(m) && validatePoster(m.poster)).map(normalizeMovie);
-                    if (validWatched.length > 0) importedAny = true;
+
+                if (validWatched !== null) {
                     localStorage.setItem('ani_movie_watched', JSON.stringify(validWatched));
                     watchedMovies = validWatched;
                     validWatched.forEach(m => { movieDataStore[m.id || m.imdbID] = m; });
                 }
 
-                if (!importedAny && Object.keys(data).length > 0) throw new Error("No valid items");
-
-                updateFavCount(); updateWatchedCount(); renderFavoritesList(); renderWatchedList(); renderWatchedStats();
+                updateFavCount(); updateWatchedCount(); renderFavoritesList(); renderWatchedList(); renderWatchedStats(); updateTasteChipVisibility();
                 showToast("Дані успішно відновлено!");
             } catch (err) { console.error(err); showToast("❌ Помилка читання файлу резервної копії", "error"); }
         };

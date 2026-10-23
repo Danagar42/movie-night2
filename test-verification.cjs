@@ -30,6 +30,7 @@ const sandbox = {
             innerHTML: '',
             textContent: '',
             appendChild: () => {},
+            querySelector: () => null,
             querySelectorAll: () => [],
             options: [],
             addEventListener: () => {},
@@ -682,12 +683,12 @@ setTimeout(() => {
                     return { ok: true, json: async () => ({ results: [{ id: 501, title_en: 'Test 29' }] }) };
                 }
                 if (url.includes('/movie/501')) {
-                    return { ok: true, json: async () => ({ id: 501, title: 'Офіційна Назва', release_date: '2023-01-01', genres: [], vote_average: 8.0, overview: '' }) };
+                    return { ok: true, json: async () => ({ id: 501, title: 'Офіційна Назва', release_date: '2020-01-01', genres: [], vote_average: 8.0, overview: '' }) };
                 }
                 return { ok: true, json: async () => ({ id: 501 }) };
             };
             vm.runInContext(`
-                callGemini = async () => '[{"title_en": "Test 29", "title_ua": "Варіант ШІ", "year": "2023"}]';
+                callGemini = async () => '[{"title_en": "Test 29", "title_ua": "Варіант ШІ", "year": "2020"}]';
                 isSearching = false;
                 performSearch("test", "", 1990, 2020, [], false).catch(console.error);
             `, sandbox);
@@ -704,7 +705,7 @@ setTimeout(() => {
                     if (id === 'fav-btn-123') return { classList: { add: () => {}, remove: (cls) => { if(cls==='text-pink-500') favBtnClassRemoved = true; } }, innerHTML: '' };
                     if (id === 'btn-fav-modal') return { classList: { add: () => {}, remove: () => {} }, innerHTML: '', setAttribute: () => {} };
                     if (id === 'tasteChip') return { classList: { add: () => {}, remove: () => {} } };
-                    return { classList: { add: () => {}, remove: () => {} }, offsetWidth: 0, style: {}, appendChild: () => {}, textContent: "", getBoundingClientRect: () => ({ top: 0 }), children: [] };
+                    return { classList: { add: () => {}, remove: () => {}, contains: () => false }, querySelector: () => null, offsetWidth: 0, style: {}, appendChild: () => {}, textContent: "", getBoundingClientRect: () => ({ top: 0 }), children: [] };
                 };
                 sandbox.favCountMock = { textContent: '1' };
                 vm.runInContext(`
@@ -735,10 +736,11 @@ setTimeout(() => {
                 assert.ok(currentRec.includes('candidateKeyPaths'), 'api/recommend.js must have candidateKeyPaths for GCP credentials fallback');
                 console.log('32. api/recommend.js prompt and Vertex AI credits fallback test passed.');
 
-                // 33. Verify apiModal is never shown in index.html
-                assert.ok(htmlContent.includes('style="display: none !important;"'), 'apiModal must be permanently hidden with display: none !important;');
+                // 33. Verify obsolete apiModal and client Gemini key code are removed from index.html
+                assert.ok(!htmlContent.includes('id="apiModal"'), 'apiModal must be removed from index.html');
                 assert.ok(!htmlContent.includes('apiModal.classList.remove(\'hidden\')'), 'callGemini must never open apiModal');
-                console.log('33. apiModal permanently hidden test passed.');
+                assert.ok(!htmlContent.includes('id="saveApiKey"'), 'saveApiKey must be removed');
+                console.log('33. apiModal and client key cleanup test passed.');
 
                 // 34. Verify callGemini never throws or prompts for user API keys
                 assert.ok(!htmlContent.includes('Ключі API можуть бути недійсними'), 'callGemini must not complain about user API keys');
@@ -955,7 +957,367 @@ setTimeout(() => {
                         assert.ok(!htmlContent.includes('&copy; 01.06.2026'), 'Old incorrect copyright 01.06.2026 must not exist');
                         console.log('39. copyright 06.01.2026 test passed.');
 
-                        console.log("ALL VERIFIER TESTS PASSED SUCCESSFULLY");
+                        (async () => {
+                            // 40. importDataBackup rollback on corrupt item (zero data loss guarantee)
+                            const initialFavs = [{ id: 101, title_ua: 'Original Fav', genre: 'Драма', rating: '8.0', poster: 'https://img.jpg' }];
+                            const initialWatched = [{ id: 202, title_ua: 'Original Watched', watchedAt: '2026-01-01', userRating: 'like', poster: 'https://img.jpg' }];
+                            vm.runInContext(`
+                                favorites = ${JSON.stringify(initialFavs)};
+                                watchedMovies = ${JSON.stringify(initialWatched)};
+                            `, sandbox);
+                            sandbox.localStorage.setItem('ani_movie_favorites', JSON.stringify(initialFavs));
+                            sandbox.localStorage.setItem('ani_movie_watched', JSON.stringify(initialWatched));
+                            let toastErrorShown = false;
+                            sandbox.showToast = (msg, type) => {
+                                if (type === 'error' || (typeof msg === 'string' && msg.includes('❌'))) toastErrorShown = true;
+                            };
+                            const corruptPayload = JSON.stringify({
+                                favorites: [
+                                    { id: 999, title_ua: 'Good', poster: 'https://good.jpg' },
+                                    { id: 'bad<script>', title_ua: 'Injected', poster: 'https://evil.jpg' }
+                                ],
+                                watched: []
+                            });
+                            const corruptEvt = { target: { files: [{ content: corruptPayload }] } };
+                            vm.runInContext(`importDataBackup(corruptEvt)`, Object.assign(sandbox, { corruptEvt }));
+
+                            assert.strictEqual(toastErrorShown, true, 'Error toast must be shown on corrupt backup');
+                            const favsAfterCorrupt = vm.runInContext('favorites', sandbox);
+                            const watchedAfterCorrupt = vm.runInContext('watchedMovies', sandbox);
+                            assert.strictEqual(favsAfterCorrupt.length, 1, 'Favorites must not be mutated on corrupt backup');
+                            assert.strictEqual(favsAfterCorrupt[0].id, 101, 'Original favorite must be preserved intact');
+                            assert.strictEqual(watchedAfterCorrupt.length, 1, 'Watched movies must not be mutated');
+                            assert.strictEqual(watchedAfterCorrupt[0].id, 202, 'Original watched movie must be preserved intact');
+                            assert.deepStrictEqual(JSON.parse(sandbox.localStorage.getItem('ani_movie_favorites')), initialFavs, 'LocalStorage favorites must remain untouched');
+                            assert.deepStrictEqual(JSON.parse(sandbox.localStorage.getItem('ani_movie_watched')), initialWatched, 'LocalStorage watched must remain untouched');
+                            console.log('40. importDataBackup atomic rollback test passed.');
+
+                            // 41. importDataBackup valid empty lists structure
+                            const emptyPayload = JSON.stringify({
+                                favorites: [],
+                                watchedMovies: []
+                            });
+                            const emptyEvt = { target: { files: [{ content: emptyPayload }] } };
+                            vm.runInContext(`importDataBackup(emptyEvt)`, Object.assign(sandbox, { emptyEvt }));
+                            const favsAfterEmpty = vm.runInContext('favorites', sandbox);
+                            const watchedAfterEmpty = vm.runInContext('watchedMovies', sandbox);
+                            assert.strictEqual(favsAfterEmpty.length, 0, 'Favorites must be reset to empty array for valid empty backup');
+                            assert.strictEqual(watchedAfterEmpty.length, 0, 'Watched must be reset to empty array for valid empty backup');
+                            assert.strictEqual(sandbox.localStorage.getItem('ani_movie_favorites'), '[]');
+                            assert.strictEqual(sandbox.localStorage.getItem('ani_movie_watched'), '[]');
+                            console.log('41. importDataBackup valid empty structure test passed.');
+
+                            // 42. isValidMovieId strict safe validation and DOM escaping
+                            const validIds = [1, 550, '12345', 'movie-99', 'tt1234567', 'film_abc-123'];
+                            const invalidIds = [0, -1, -50, '', '   ', 'id with spaces', 'id<script>', "id'onclick", 'a'.repeat(65), null, undefined, {}, []];
+                            for (const id of validIds) {
+                                const res = vm.runInContext(`isValidMovieId(${JSON.stringify(id)})`, sandbox);
+                                assert.strictEqual(res, true, `isValidMovieId should accept: ${id}`);
+                            }
+                            for (const id of invalidIds) {
+                                const res = vm.runInContext(`isValidMovieId(${JSON.stringify(id)})`, sandbox);
+                                assert.strictEqual(res, false, `isValidMovieId should reject: ${JSON.stringify(id)}`);
+                            }
+                            assert.ok(htmlContent.includes("openMovieModal('${safeId}')"), 'openMovieModal must safely quote safeId');
+                            assert.ok(htmlContent.includes("removeFavorite('${safeId}')"), 'removeFavorite must safely quote safeId');
+                            assert.ok(htmlContent.includes("removeWatched('${safeId}')"), 'removeWatched must safely quote safeId');
+                            console.log('42. isValidMovieId and DOM escaping test passed.');
+
+                            // 43. api/recommend.js payload limits (100k rejection) and type hardening
+                            const recommendMod = await import('./api/recommend.js');
+                            const recommendHandler = recommendMod.default;
+
+                            let resStatus = null;
+                            let resJson = null;
+                            const createMockRes = () => ({
+                                setHeader() { return this; },
+                                status(code) { resStatus = code; return this; },
+                                json(data) { resJson = data; return this; }
+                            });
+
+                            // 100k character prompt
+                            await recommendHandler({
+                                method: 'POST',
+                                headers: {},
+                                body: { prompt: 'a'.repeat(100000) }
+                            }, createMockRes());
+                            assert.strictEqual(resStatus, 400, 'api/recommend must reject 100k char prompt with 400');
+                            assert.ok(resJson.error.includes('5000') || resJson.error.includes('символів'), 'Error message should explain prompt length limit');
+
+                            // Oversized systemPrompt (>1000 chars)
+                            await recommendHandler({
+                                method: 'POST',
+                                headers: {},
+                                body: { prompt: 'Valid prompt', systemPrompt: 'b'.repeat(1001) }
+                            }, createMockRes());
+                            assert.strictEqual(resStatus, 400, 'api/recommend must reject >1000 char systemPrompt with 400');
+
+                            // Invalid prompt type (number)
+                            await recommendHandler({
+                                method: 'POST',
+                                headers: {},
+                                body: { prompt: 12345 }
+                            }, createMockRes());
+                            assert.strictEqual(resStatus, 400, 'api/recommend must reject numeric prompt with 400');
+
+                            // Array body
+                            await recommendHandler({
+                                method: 'POST',
+                                headers: {},
+                                body: [1, 2, 3]
+                            }, createMockRes());
+                            assert.strictEqual(resStatus, 400, 'api/recommend must reject array body with 400');
+
+                            // String body (non-object)
+                            await recommendHandler({
+                                method: 'POST',
+                                headers: {},
+                                body: "hello world"
+                            }, createMockRes());
+                            assert.strictEqual(resStatus, 400, 'api/recommend must reject string body with 400');
+                            console.log('43. api/recommend.js hardening and limits test passed.');
+
+                            // 44. performSearch race condition request ID increment & supersede discard
+                            let resolveSearch1 = null;
+                            sandbox.callGemini = async (prompt) => {
+                                if (prompt.includes('first race query')) {
+                                    await new Promise(resolve => { resolveSearch1 = resolve; });
+                                    return JSON.stringify([{ title_en: "First Result", title_ua: "Перший", year: "2020" }]);
+                                }
+                                return JSON.stringify([{ title_en: "Second Result", title_ua: "Другий", year: "2020" }]);
+                            };
+                            sandbox.fetch = async (url) => {
+                                if (url.includes('search/movie')) {
+                                    return { ok: true, json: async () => ({ results: [{ id: 9999, title_en: 'Mocked', release_date: '2020-01-01' }] }) };
+                                }
+                                if (url.includes('/movie/9999')) {
+                                    return { ok: true, json: async () => ({ id: 9999, title: 'Mocked', release_date: '2020-01-01', genres: [], vote_average: 7 }) };
+                                }
+                                return { ok: true, json: async () => ({}) };
+                            };
+
+                            const p1 = vm.runInContext(`performSearch('first race query', '', 1990, 2025, [], false)`, sandbox);
+                            const id1 = vm.runInContext(`currentSearchRequestId`, sandbox);
+                            const p2 = vm.runInContext(`performSearch('second race query', '', 1990, 2025, [], false)`, sandbox);
+                            const id2 = vm.runInContext(`currentSearchRequestId`, sandbox);
+                            assert.strictEqual(id2, id1 + 1, 'currentSearchRequestId must increment on each search');
+
+                            await p2;
+                            if (resolveSearch1) resolveSearch1();
+                            await p1;
+
+                            const activeSearchQuery = vm.runInContext(`currentSearchState ? currentSearchState.query : null`, sandbox);
+                            assert.strictEqual(activeSearchQuery, 'second race query', 'Superseded first search must not overwrite currentSearchState');
+                            console.log('44. performSearch race condition handling test passed.');
+
+                            // 45. performSearch release year filter enforcement skips out-of-range movies
+                            sandbox.callGemini = async () => JSON.stringify([
+                                { title_en: "Classic 1995", title_ua: "Класика 1995", year: "1995" },
+                                { title_en: "Modern 2018", title_ua: "Сучасне 2018", year: "2018" }
+                            ]);
+                            sandbox.fetch = async (url) => {
+                                if (url.includes('search/movie')) {
+                                    if (url.includes('Classic')) {
+                                        return { ok: true, json: async () => ({ results: [{ id: 199501, title: 'Classic 1995', release_date: '1995-05-10' }] }) };
+                                    } else {
+                                        return { ok: true, json: async () => ({ results: [{ id: 201801, title: 'Modern 2018', release_date: '2018-05-10' }] }) };
+                                    }
+                                }
+                                if (url.includes('/movie/199501')) {
+                                    return { ok: true, json: async () => ({ id: 199501, title: 'Класика 1995', original_title: 'Classic 1995', release_date: '1995-05-10', genres: [{ name: 'Драма' }], vote_average: 8.0, overview: 'Опис' }) };
+                                }
+                                if (url.includes('/movie/201801')) {
+                                    return { ok: true, json: async () => ({ id: 201801, title: 'Сучасне 2018', original_title: 'Modern 2018', release_date: '2018-05-10', genres: [{ name: 'Бойовик' }], vote_average: 8.0, overview: 'Опис' }) };
+                                }
+                                return { ok: true, json: async () => ({}) };
+                            };
+                            await vm.runInContext(`performSearch("year range test", "", 2010, 2020, [], false)`, sandbox);
+                            const filterShownIds = vm.runInContext(`currentSearchState ? currentSearchState.shownIds : []`, sandbox);
+                            assert.ok(filterShownIds.includes(201801), 'Movie within 2010-2020 should be displayed');
+                            assert.ok(!filterShownIds.includes(199501), 'Movie from 1995 must be skipped by year filter');
+                            console.log('45. performSearch release year filter enforcement test passed.');
+
+                            // 46. getUserTasteProfile excludes disliked movies and includes liked ones
+                            vm.runInContext(`
+                                favorites = [
+                                    { id: 10, title_ua: 'Liked Fav', genre: 'Комедія', rating: '8.5' }
+                                ];
+                                watchedMovies = [
+                                    { id: 20, title_ua: 'Disliked Movie', genre: 'Жахи', rating: '3.0', userRating: 'dislike' },
+                                    { id: 30, title_ua: 'Liked Watched', genre: 'Фантастика', rating: '9.0', userRating: 'like' }
+                                ];
+                            `, sandbox);
+                            const tasteProfile = vm.runInContext(`getUserTasteProfile()`, sandbox);
+                            assert.ok(tasteProfile, 'Taste profile should not be null');
+                            assert.ok(tasteProfile.dislikedTitles.includes('Disliked Movie'), 'Disliked movie must be in dislikedTitles');
+                            assert.ok(!tasteProfile.recentTitles.includes('Disliked Movie'), 'Disliked movie must NOT be in recentTitles');
+                            assert.ok(!tasteProfile.topGenres.includes('Жахи'), 'Disliked genre should not be in topGenres if not in positive list');
+                            assert.ok(tasteProfile.profileDescription.includes('Не сподобались (НЕ рекомендуй схоже): Disliked Movie'), 'Profile description must warn against recommending disliked movies');
+                            assert.ok(tasteProfile.recentTitles.includes('Liked Fav'), 'Liked Fav must be in recentTitles');
+                            assert.ok(tasteProfile.recentTitles.includes('Liked Watched'), 'Liked Watched must be in recentTitles');
+                            console.log('46. getUserTasteProfile reaction filtering test passed.');
+
+                            // 47. setWatchedReaction toggling and storage sync
+                            vm.runInContext(`
+                                watchedMovies = [
+                                    { id: 501, title_ua: 'Reaction Test Movie', genre: 'Драма', rating: '7.5' }
+                                ];
+                                localStorage.setItem('ani_movie_watched', JSON.stringify(watchedMovies));
+                                movieDataStore[501] = { id: 501, title_ua: 'Reaction Test Movie' };
+                            `, sandbox);
+
+                            vm.runInContext(`setWatchedReaction(501, 'like')`, sandbox);
+                            let currentWatched = vm.runInContext('watchedMovies[0]', sandbox);
+                            assert.strictEqual(currentWatched.userRating, 'like', 'userRating should be set to like');
+                            assert.strictEqual(currentWatched.reaction, 'like', 'reaction should be set to like');
+                            let storedWatched = JSON.parse(sandbox.localStorage.getItem('ani_movie_watched'));
+                            assert.strictEqual(storedWatched[0].userRating, 'like', 'localStorage should reflect like reaction');
+
+                            vm.runInContext(`setWatchedReaction(501, 'like')`, sandbox);
+                            currentWatched = vm.runInContext('watchedMovies[0]', sandbox);
+                            assert.strictEqual(currentWatched.userRating, undefined, 'userRating should be unset on toggle');
+                            storedWatched = JSON.parse(sandbox.localStorage.getItem('ani_movie_watched'));
+                            assert.strictEqual(storedWatched[0].userRating, undefined, 'localStorage should reflect cleared reaction');
+
+                            vm.runInContext(`setWatchedReaction(501, 'dislike')`, sandbox);
+                            currentWatched = vm.runInContext('watchedMovies[0]', sandbox);
+                            assert.strictEqual(currentWatched.userRating, 'dislike', 'userRating should be set to dislike');
+                            storedWatched = JSON.parse(sandbox.localStorage.getItem('ani_movie_watched'));
+                            assert.strictEqual(storedWatched[0].userRating, 'dislike', 'localStorage should reflect dislike reaction');
+                            console.log('47. setWatchedReaction toggling and persistence test passed.');
+
+                            // 48. Cached MOTD movieDataStore population on cache hit
+                            const todayStr = new Date().toISOString().split('T')[0];
+                            vm.runInContext(`
+                                const cachedMotd = {
+                                    date: '${todayStr}',
+                                    movie: {
+                                        id: 888123,
+                                        title_ua: 'Герой дня',
+                                        title_en: 'Hero of the Day',
+                                        year: '2024',
+                                        genre: 'Пригоди',
+                                        rating: '8.9',
+                                        poster: 'https://hero.jpg',
+                                        plot: 'Чудовий фільм дня'
+                                    }
+                                };
+                                localStorage.setItem('ani_motd', JSON.stringify(cachedMotd));
+                                delete movieDataStore[888123];
+                                loadMovieOfTheDay();
+                            `, sandbox);
+                            const motdInStore = vm.runInContext(`movieDataStore[888123]`, sandbox);
+                            assert.ok(motdInStore, 'Cached MOTD movie must be added to movieDataStore on cache hit');
+                            assert.strictEqual(motdInStore.title_ua, 'Герой дня', 'Title in movieDataStore should match cached movie');
+                            console.log('48. Cached MOTD movieDataStore population test passed.');
+
+                            // 49. Verification that directory Ф/ and apiModal are completely absent
+                            assert.strictEqual(fs.existsSync('Ф'), false, 'Directory Ф/ must not exist in workspace');
+                            assert.strictEqual(fs.existsSync('Ф/philip-1.png'), false, 'Files in Ф/ must not exist');
+                            assert.ok(!htmlContent.includes('id="apiModal"'), 'id="apiModal" must be removed from index.html');
+                            assert.ok(!htmlContent.includes('saveApiKey'), 'saveApiKey function must be removed from index.html');
+                            assert.ok(!htmlContent.includes('CURRENT_API_KEY'), 'CURRENT_API_KEY must be removed from index.html');
+                            console.log('49. Cleanup verification test passed.');
+
+                            // 50. api/recommend.js accepts legitimate 2500-char prompt with taste profile and exclude list
+                            resStatus = null;
+                            resJson = null;
+                            const sampleTitles = Array.from({ length: 35 }, (_, i) => `Довга назва українського фільму ${i + 1} (Long English Movie Title ${i + 1})`).join(', ');
+                            const legitimatePrompt = `Запит: щось цікаве. Жанр: Драма. Роки: 1990 - 2026.\nНЕ ВКЛЮЧАЙ ці фільми (вже відомі): ${sampleTitles}.\nВраховуй її смак: Улюблені жанри: Драма, Комедія. Нещодавно їй сподобались: Інтерстеллар, Початок.`;
+                            assert.ok(legitimatePrompt.length >= 2000 && legitimatePrompt.length <= 3000, `Prompt length should be ~2500 chars (actual: ${legitimatePrompt.length})`);
+
+                            await recommendHandler({
+                                method: 'POST',
+                                headers: {},
+                                body: { prompt: legitimatePrompt, isJson: true }
+                            }, createMockRes());
+                            assert.notStrictEqual(resStatus, 400, 'api/recommend must NOT reject legitimate 2,500 character prompt with 400');
+                            console.log('50. api/recommend.js 2,500-char legitimate prompt acceptance test passed.');
+
+                            // 51. Concurrency test: starting a new search while loadMore is in flight re-enables loadMoreBtn
+                            let loadMoreBtnMock = { disabled: false };
+                            let loadMoreTextMock = { textContent: 'Ще більше магії' };
+                            const savedGetElemFor51 = sandbox.document.getElementById;
+                            sandbox.document.getElementById = function(id) {
+                                if (id === 'loadMoreBtn') return loadMoreBtnMock;
+                                if (id === 'loadMoreText') return loadMoreTextMock;
+                                return savedGetElemFor51(id);
+                            };
+
+                            loadMoreBtnMock.disabled = true;
+                            loadMoreTextMock.textContent = 'Шукаю ще...';
+                            sandbox.currentSearchState = { query: 'old query', genre: '', minYear: 2000, maxYear: 2020, shownTitles: [], shownIds: [], isLoadingMore: true };
+
+                            sandbox.callGemini = async () => JSON.stringify([{ title_en: "Quick Movie", title_ua: "Швидкий", year: "2015" }]);
+                            sandbox.fetch = async (url) => {
+                                if (url.includes('search/movie')) {
+                                    return { ok: true, json: async () => ({ results: [{ id: 51001, title: 'Quick Movie', release_date: '2015-01-01' }] }) };
+                                }
+                                if (url.includes('/movie/51001')) {
+                                    return { ok: true, json: async () => ({ id: 51001, title: 'Швидкий', original_title: 'Quick Movie', release_date: '2015-01-01', genres: [], vote_average: 8.0, overview: 'Опис' }) };
+                                }
+                                return { ok: true, json: async () => ({}) };
+                            };
+
+                            const newSearchPromise = vm.runInContext(`performSearch('new brand query', '', 2000, 2020, [], false)`, sandbox);
+
+                            assert.strictEqual(loadMoreBtnMock.disabled, false, 'loadMoreBtn must be immediately re-enabled on new search');
+                            assert.strictEqual(loadMoreTextMock.textContent, 'Ще більше магії', 'loadMoreText must be reset to "Ще більше магії"');
+
+                            await newSearchPromise;
+                            assert.strictEqual(loadMoreBtnMock.disabled, false, 'loadMoreBtn must remain enabled after search completes');
+                            assert.strictEqual(loadMoreTextMock.textContent, 'Ще більше магії', 'loadMoreText must remain "Ще більше магії"');
+                            sandbox.document.getElementById = savedGetElemFor51;
+                            console.log('51. Concurrency loadMoreBtn reset on new search test passed.');
+
+                            // 52. toggleFavorite deduplication between numeric and string IDs
+                            vm.runInContext(`
+                                favorites = [{ id: "550", title_ua: "Бійцівський клуб", poster: "https://test.jpg" }];
+                                localStorage.setItem('ani_movie_favorites', JSON.stringify(favorites));
+                            `, sandbox);
+                            const favBtnMock52 = { innerHTML: '', classList: { add: () => {}, remove: () => {} } };
+                            const moviePayload52 = encodeURIComponent(JSON.stringify({ id: 550, title_ua: "Бійцівський клуб", poster: "https://test.jpg" }));
+                            sandbox.favBtnMock52 = favBtnMock52;
+                            sandbox.moviePayload52 = moviePayload52;
+                            vm.runInContext(`toggleFavorite(favBtnMock52, moviePayload52);`, sandbox);
+
+                            const favsAfterToggle52 = vm.runInContext('favorites', sandbox);
+                            assert.strictEqual(favsAfterToggle52.length, 0, 'toggleFavorite with numeric ID 550 should match string ID "550" and remove it');
+                            console.log('52. toggleFavorite numeric/string ID deduplication test passed.');
+
+                            // 53. importDataBackup file input value reset
+                            let inputVal53 = 'C:\\fakepath\\backup.json';
+                            const mockInput53 = {
+                                get value() { return inputVal53; },
+                                set value(v) { inputVal53 = v; },
+                                files: [{ content: JSON.stringify({ favorites: [], watched: [] }) }]
+                            };
+                            sandbox.importEvt53 = { target: mockInput53 };
+                            vm.runInContext(`importDataBackup(importEvt53);`, sandbox);
+                            assert.strictEqual(inputVal53, '', 'importDataBackup must reset input.value to empty string so selecting the same file triggers onchange');
+                            console.log('53. importDataBackup file input value reset test passed.');
+
+                            // 54. getUserTasteProfile when only disliked movies exist
+                            vm.runInContext(`
+                                favorites = [];
+                                watchedMovies = [
+                                    { id: 991, title_ua: 'Поганий Жах', genre: 'Жахи', reaction: 'dislike' },
+                                    { id: 992, title_ua: 'Жахливий Трилер', genre: 'Трилер', reaction: 'dislike' }
+                                ];
+                            `, sandbox);
+                            const onlyDislikedProfile = vm.runInContext('getUserTasteProfile()', sandbox);
+                            assert.ok(onlyDislikedProfile !== null, 'Profile should exist when movies exist');
+                            assert.deepStrictEqual(onlyDislikedProfile.topGenres, [], 'topGenres must be empty array when all movies are disliked');
+                            assert.ok(!onlyDislikedProfile.profileDescription.includes('Улюблені жанри'), 'profileDescription must NOT include "Улюблені жанри" when only disliked movies exist');
+                            assert.ok(onlyDislikedProfile.dislikedTitles.includes('Поганий Жах'), 'dislikedTitles must contain disliked movie');
+                            assert.ok(onlyDislikedProfile.profileDescription.includes('Не сподобались (НЕ рекомендуй схоже)'), 'profileDescription must warn against recommending disliked movies');
+                            console.log('54. getUserTasteProfile disliked movies isolation test passed.');
+
+                            console.log("ALL VERIFIER TESTS PASSED SUCCESSFULLY");
+                        })().catch(err => {
+                            console.error(err);
+                            process.exit(1);
+                        });
                     }, 50);
                 }, 50);
             }, 100);
