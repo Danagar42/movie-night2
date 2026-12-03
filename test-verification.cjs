@@ -729,10 +729,11 @@ setTimeout(() => {
                 assert.ok(eggMatch, "triggerFrenchieEasterEgg should have a 12000ms timeout");
                 console.log('31. Easter Egg 12s cleanup timeout verification test passed.');
 
-                // 32. Verify api/recommend.js supports direct prompt and has gemini-2.5-flash fallback
+                // 32. Verify api/recommend.js supports direct prompt and uses Gemini 4 models
                 const currentRec = require('fs').readFileSync('api/recommend.js', 'utf8');
                 assert.ok(currentRec.includes('body.prompt'), 'api/recommend.js must read body.prompt');
-                assert.ok(currentRec.includes('gemini-2.5-flash'), 'api/recommend.js must include gemini-2.5-flash as candidate');
+                assert.ok(currentRec.includes('gemini-4-hydrogen'), 'api/recommend.js must include gemini-4-hydrogen as candidate');
+                assert.ok(currentRec.includes('gemini-4-neon'), 'api/recommend.js must include gemini-4-neon as fallback candidate');
                 assert.ok(currentRec.includes('candidateKeyPaths'), 'api/recommend.js must have candidateKeyPaths for GCP credentials fallback');
                 console.log('32. api/recommend.js prompt and Vertex AI credits fallback test passed.');
 
