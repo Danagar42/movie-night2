@@ -5,7 +5,8 @@ import path from 'path';
 
 const MODELS_TO_TRY = [
   'gemini-4-hydrogen',
-  'gemini-4-neon'
+  'gemini-4-neon',
+  'gemini-3.8-flash'
 ];
 
 const rateLimitMap = new Map();
@@ -172,45 +173,55 @@ export default async function handler(req, res) {
       console.warn('[Vertex AI Auth] Warning: No service account credentials configured (GOOGLE_CLIENT_EMAIL/GOOGLE_PRIVATE_KEY) and no candidateKeyPaths found.');
     }
 
-    const location = process.env.GOOGLE_VERTEX_LOCATION || 'global';
-
-    const vertex = createVertex({
-      project: process.env.GOOGLE_VERTEX_PROJECT || 'gen-lang-client-0579123407',
-      location: location,
-      googleAuthOptions: Object.keys(authOptions).length > 0 ? authOptions : undefined,
-    });
+    const project = process.env.GOOGLE_VERTEX_PROJECT || 'gen-lang-client-0579123407';
+    const configuredLocation = process.env.GOOGLE_VERTEX_LOCATION || 'global';
+    const locationsToTry = configuredLocation === 'global'
+      ? ['global']
+      : ['global', configuredLocation];
 
     let text = null;
     let lastError = null;
 
-    for (const modelName of MODELS_TO_TRY) {
-      try {
-        const model = vertex(modelName, {
-          useSearchGrounding: false,
-          safetySettings: [
-            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' }
-          ]
-        });
-        const generateOptions = {
-          model,
-          prompt,
-        };
+    for (const location of locationsToTry) {
+      const vertex = createVertex({
+        project,
+        location,
+        googleAuthOptions: Object.keys(authOptions).length > 0 ? authOptions : undefined,
+      });
 
-        if (systemPrompt) {
-          generateOptions.system = systemPrompt;
-        }
+      for (const modelName of MODELS_TO_TRY) {
+        try {
+          const model = vertex(modelName, {
+            useSearchGrounding: false,
+            safetySettings: [
+              { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+              { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' }
+            ]
+          });
+          const generateOptions = {
+            model,
+            prompt,
+          };
 
-        const result = await generateText(generateOptions);
-        text = result.text;
-        if (text) {
-          break;
+          if (systemPrompt) {
+            generateOptions.system = systemPrompt;
+          }
+
+          const result = await generateText(generateOptions);
+          text = result.text;
+          if (text) {
+            break;
+          }
+        } catch (err) {
+          lastError = err;
+          console.warn(`[Vertex AI] Model ${modelName} in location ${location} failed:`, err.message || err);
         }
-      } catch (err) {
-        lastError = err;
-        console.warn(`[Vertex AI] Model ${modelName} in location ${location} failed:`, err.message || err);
+      }
+
+      if (text) {
+        break;
       }
     }
 
